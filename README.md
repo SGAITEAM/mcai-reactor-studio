@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://menumood.com/logo-mail.png" alt="MenuMood Logo" width="200"/>
+   <img src="public/assets/img/logo-mail.png" alt="App Logo" width="200"/>
 </p>
 
 <h1 align="center">Breezavel</h1>
