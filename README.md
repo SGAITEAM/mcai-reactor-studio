@@ -2,26 +2,33 @@
   <img src="https://menumood.com/logo-mail.png" alt="MenuMood Logo" width="200"/>
 </p>
 
-<h1 align="center">MenuMood</h1>
+<h1 align="center">Breezavel</h1>
 
 <p align="center">
-  Modern, şık ve çok dilli QR Menü Sistemi<br>
-  <strong>Laravel 11 + Vuexy + Blade + Breeze</strong>
+  Laravel 11 + Breeze tabanlı, hızlı proje başlangıç kiti<br>
+  <strong>Modern • Temiz • Hafif</strong>
 </p>
+
+---
+
+## ⚡️ Hedef
+
+**Breezavel**, Laravel 11 ve Breeze (Blade) temelli sade ama genişletilebilir bir başlangıç yapısıdır. Vuexy arayüz entegrasyonu ile gelir; Auth sistemi hazırdır. Prototip ya da MVP hazırlamak isteyen geliştiriciler için idealdir.
 
 ---
 
 ## 🚀 Özellikler
 
-- ✅ Laravel 11 tabanlı mimari
-- ✅ Breeze + Blade + Laravel Auth
-- ✅ Vuexy temasıyla modern kullanıcı arayüzü
-- ✅ Çoklu dil desteği (17+ dil)
-- ✅ Mobil uyumlu yönetim paneli
-- ✅ QR Kod ile menüye erişim
-- ✅ Garson, Mutfak, Kasa rollerine özel yönetim
-- ✅ Email doğrulama ve özel mail şablonları
-- ✅ Light/Dark tema geçiş desteği (Vuexy Template Customizer)
+- ✅ Laravel 11 tabanlı modern altyapı
+- ✅ Breeze ile gelen hazır Auth sistemi (login/register/email)
+- ✅ Vuexy Starter Template (Blade) entegre
+- ✅ Responsive & mobil uyumlu admin arayüzü
+- ✅ Blade ile geliştirmeye uygun layout yapısı
+- ✅ Sıfır JavaScript bağımlılığı (Vue yok, Vite yok)
+- ✅ Kullanıcı oluşturmak için hazır seeder
+- ✅ Hızlı açılış için dummy dashboard görünümü
+
+---
 
 ## ⚙️ Kurulum
 
@@ -31,31 +38,16 @@
 - Composer
 - MySQL
 - Node.js + Yarn (veya npm)
-- Laravel CLI (`composer global require laravel/installer`)
 
-### Adımlar
+### Kurulum Adımları
 
 ```bash
-git clone https://github.com/ascanipek/menumood.git
-cd menumood
+git clone https://github.com/ascanipek/breezavel.git
+cd breezavel
 
 composer install
 cp .env.example .env
 php artisan key:generate
 
-# Veritabanı ayarları sonrası
-php artisan migrate
-
-yarn && yarn dev
-```
-
-
-<hr>
-
-<p align="center">
-  <sub>Made with ❤️ in Eskişehir, Türkiye</sub><br>
-  <strong>MIT License</strong><br>
-  <a href="https://github.com/ascanipek">Abdullah S. Canipek</a><br>
-  <em>MenuMood © 2025</em><br>
-  <small><code>🚀  Empowering Local Businesses</code></small>
-</p>
+# Veritabanı ayarlarını .env içinde yapın
+php artisan migrate --seed
