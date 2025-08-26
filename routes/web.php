@@ -9,19 +9,6 @@ Route::get('/', function () {
 });
 
 
-// Route::get('/test', function () {
-//     return view('vuexy_dash');
-// });
-
-// Route::get('/dashboard', function () {
-//     return view('dashboard.dashboard');
-// })->middleware(['auth', 'verified'])->name('dashboard');
-
-
-// Route::get('/full', function () {
-//     return view('vuexy_dash');
-// })->middleware(['auth', 'verified'])->name('dashboard');
-
 // Dashboard Rotaları
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

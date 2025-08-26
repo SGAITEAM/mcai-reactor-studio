@@ -29,7 +29,6 @@
     <div class="col-xl-8 col-lg-8 col-md-12">
       <div class="card h-100">
         <div class="card-header d-flex justify-content-between">
-          <script>// TODO: Diller Düzenlenecek</script>
           <h5 class="card-title mb-0">Mutfak</h5>
           <small class="text-body-secondary">Son 24 Saate Ait Verilerdir</small>
         </div>
@@ -123,10 +122,10 @@
             <p class="card-text text-uppercase text-body-secondary small mb-0">Bilgileriniz</p>
             <ul class="list-unstyled my-3 py-1">
               <li class="d-flex align-items-center mb-4"><i class="icon-base ti tabler-user icon-lg"></i><span class="fw-medium mx-2">İsim:</span> <span>{{ $userData->name }}</span></li>
-              <li class="d-flex align-items-center mb-4"><i class="icon-base ti tabler-flag icon-lg"></i><span class="fw-medium mx-2">Marka:</span> <span>{{ $userData->brand }}</span></li>
-              <li class="d-flex align-items-center mb-2"><i class="icon-base ti tabler-language icon-lg"></i><span class="fw-medium mx-2">Dil:</span> <span>{{ $userData->lang }}</span></li>
-              <li class="d-flex align-items-center mb-2"><i class="icon-base ti tabler-calendar icon-lg"></i><span class="fw-medium mx-2">Üyelik Tarihi:</span> <span>{{ $userData->date->format('d.m.Y') }}</span></li>
-              <li class="d-flex align-items-center mb-2"><i class="icon-base ti tabler-calendar-repeat icon-lg"></i><span class="fw-medium mx-2">Yenileme Tarihi:</span> <span>{{ $userData->expire->format('d.m.Y') }}</span></li>
+              <li class="d-flex align-items-center mb-4"><i class="icon-base ti tabler-flag icon-lg"></i><span class="fw-medium mx-2">Marka:</span> <span>{{ $userData->brand ?? 'Marka' }}</span></li>
+              <li class="d-flex align-items-center mb-2"><i class="icon-base ti tabler-language icon-lg"></i><span class="fw-medium mx-2">Dil:</span> <span>{{ $userData->lang ?? 'tr' }}</span></li>
+              <li class="d-flex align-items-center mb-2"><i class="icon-base ti tabler-calendar icon-lg"></i><span class="fw-medium mx-2">Üyelik Tarihi:</span> <span>{{ $userData->date->format('d.m.Y') ?? 'date...' }}</span></li>
+              <li class="d-flex align-items-center mb-2"><i class="icon-base ti tabler-calendar-repeat icon-lg"></i><span class="fw-medium mx-2">Yenileme Tarihi:</span> <span>{{ $userData->expire->format('d.m.Y') ?? 'expire date...' }}</span></li>
 
             </ul>
             <p class="card-text text-uppercase text-body-secondary small mb-0">İletişim</p>
