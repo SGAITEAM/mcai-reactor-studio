@@ -12,6 +12,7 @@ Route::get('/', function () {
 // Dashboard Rotaları
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::view('/simulation-lab', 'simulation-lab.index')->name('simulation-lab');
 });
 // /Dashboard Rotaları
 
