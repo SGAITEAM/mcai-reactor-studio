@@ -40,14 +40,120 @@
                     <div class="d-flex gap-2"><button class="btn btn-sm btn-outline-secondary" id="lab-reset-view" type="button">Kamerayı sıfırla</button><button class="btn btn-sm btn-outline-primary" id="lab-fullscreen" type="button" aria-pressed="false">Tam ekran</button></div>
                 </div>
                 <div class="card-body">
-                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><label class="form-label mb-0" for="lab-field-source">Alan veri kaynağı</label><select id="lab-field-source" class="form-select form-select-sm w-auto"><option value="demo">Sentetik DEMO</option><option value="raw" disabled>GERÇEK MODEL HAM TAHMİNİ (tahmin bekleniyor)</option></select></div>
+                    <div id="lab-field-source-controls" class="d-flex flex-wrap align-items-center gap-2 mb-3"><label class="form-label mb-0" for="lab-field-source">Alan veri kaynağı</label><select id="lab-field-source" class="form-select form-select-sm w-auto"><option value="demo">Sentetik DEMO</option><option value="raw" disabled>GERÇEK MODEL HAM TAHMİNİ (tahmin bekleniyor)</option></select></div>
                     <div id="lab-raw-field-warning" class="small text-primary mb-2" hidden>Araştırma modeli — ham çıktı. <a href="{{ route('model-data') }}">Kapsam ve sınırlılıklar</a></div>
-                    <div class="btn-group mb-3" role="group" aria-label="3B görünüm modu">
+                    <div id="lab-view-switcher" class="btn-group mb-3" role="group" aria-label="Görünüm modu">
                         <input type="radio" class="btn-check" name="lab-view" id="lab-view-geometry" value="geometry" checked><label class="btn btn-outline-primary" for="lab-view-geometry">Reaktör geometrisi</label>
                         <input type="radio" class="btn-check" name="lab-view" id="lab-view-energy" value="energy"><label class="btn btn-outline-primary" for="lab-view-energy">Enerji dağılımı · DEMO</label>
+                        <input type="radio" class="btn-check" name="lab-view" id="lab-view-conversion" value="conversion"><label class="btn btn-outline-primary" for="lab-view-conversion">Enerji Dönüşümü</label>
                     </div>
+                    <section id="lab-energy-conversion" class="energy-conversion rounded border" hidden aria-label="Eğitim amaçlı enerji dönüşümü şeması">
+                        <div class="energy-heading"><div><span class="energy-heading-kicker">MCAI / ENERJİ DÖNÜŞÜMÜ</span><strong>Eğitim amaçlı çevrim şeması</strong></div><div class="energy-heading-actions"><span id="energy-fullscreen-status" class="energy-fullscreen-status" role="status" aria-live="polite"></span><span class="energy-system-status"><i aria-hidden="true"></i> TEMSİLİ GÖSTERİM</span><button id="energy-fullscreen" class="btn btn-sm btn-outline-light" type="button" aria-pressed="false">Tam ekran</button></div></div>
+                        <div class="energy-diagram-scroll"><svg class="energy-diagram" viewBox="0 0 1200 560" role="group" aria-label="Ayrı birincil ve ikincil su çevrimleri ve elektrik üretimi">
+    <defs>
+        <marker id="energy-arrow-hot" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M1 1 L7 4.5 L1 8" fill="none" stroke="#e2a273" stroke-width="1.3"/></marker>
+        <marker id="energy-arrow-cold" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M1 1 L7 4.5 L1 8" fill="none" stroke="#74baca" stroke-width="1.3"/></marker>
+        <marker id="energy-arrow-steam" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M1 1 L7 4.5 L1 8" fill="none" stroke="#d5e2e9" stroke-width="1.3"/></marker>
+    </defs>
+    <rect class="energy-canvas" x="22" y="52" width="1156" height="430" rx="16"/>
+    <path class="energy-zone energy-zone-primary" d="M38 52 H504 V482 H38 Q22 482 22 466 V68 Q22 52 38 52 Z"/>
+    <path class="energy-zone energy-zone-secondary" d="M504 52 H1162 Q1178 52 1178 68 V466 Q1178 482 1162 482 H504 Z"/>
+    <path class="energy-zone-boundary" d="M504 114 V463"/>
+    <text class="energy-zone-label" x="48" y="84">01 / BİRİNCİL SOĞUTMA DEVRESİ</text>
+    <text class="energy-zone-label" x="620" y="84">02 / İKİNCİL BUHAR ÇEVRİMİ</text>
+    <text class="energy-zone-note" x="48" y="106">Kapalı çevrim · reaktör → ısı değiştirici</text>
+    <text class="energy-zone-note" x="620" y="106">Ayrı kapalı çevrim · su karışmaz</text>
+
+    <path class="energy-flow-track hot" d="M219 198 H330 V160 H454" marker-end="url(#energy-arrow-hot)"/>
+    <path class="energy-flow-pulse hot" d="M219 198 H330 V160 H454"/>
+    <path class="energy-flow-track cold" d="M454 340 H330 V390 H219" marker-end="url(#energy-arrow-cold)"/>
+    <path class="energy-flow-pulse cold" d="M454 340 H330 V390 H219"/>
+    <path class="energy-flow-track vapor" d="M554 180 H660 V177 H755" marker-end="url(#energy-arrow-steam)"/>
+    <path class="energy-flow-pulse vapor" d="M554 180 H660 V177 H755"/>
+    <path class="energy-flow-track vapor" d="M820 220 V306 H837 V340" marker-end="url(#energy-arrow-steam)"/>
+    <path class="energy-flow-pulse vapor" d="M820 220 V306 H837 V340"/>
+    <path class="energy-flow-track cold" d="M755 388 H668 V442 H580 V337 H554" marker-end="url(#energy-arrow-cold)"/>
+    <path class="energy-flow-pulse cold" d="M755 388 H668 V442 H580 V337 H554"/>
+    <path class="energy-electric-track" d="M1052 184 H1133"/>
+    <path class="energy-electric-pulse" d="M1052 184 H1133"/>
+    <circle class="energy-steam-particle" r="2.8"/><circle class="energy-steam-particle second" r="2.4"/>
+    <text class="energy-flow-label hot-text" x="270" y="144">SICAK GİDİŞ</text>
+    <text class="energy-flow-label cold-text" x="266" y="418">SOĞUK DÖNÜŞ</text>
+    <text class="energy-flow-label vapor-text" x="649" y="153">BUHAR</text>
+    <text class="energy-flow-label cold-text" x="607" y="467">BESLEME SUYU</text>
+    <text class="energy-flow-label electric-text" x="1064" y="164">ELEKTRİK</text>
+
+    <g class="energy-component" role="button" tabindex="0" data-component="reactor" aria-label="Reaktör kabı">
+        <path class="energy-vessel" d="M109 170 Q109 147 134 147 H192 Q217 147 217 170 V363 Q217 385 194 395 H132 Q109 385 109 363 Z"/>
+        <path class="energy-vessel-cap" d="M108 177 H218 M119 161 H207 M108 363 H218"/>
+        <rect class="energy-core" x="129" y="222" width="67" height="105" rx="6"/>
+        <path class="energy-core-lines" d="M143 236 V313 M162 236 V313 M181 236 V313"/>
+        <circle class="energy-port hot" cx="219" cy="198" r="5"/><circle class="energy-port cold" cx="219" cy="390" r="5"/>
+        <text x="163" y="435" text-anchor="middle">REAKTÖR KABI</text><text class="energy-caption" x="163" y="454" text-anchor="middle">temsili yakıt bölgesi</text>
+    </g>
+    <g class="energy-component" role="button" tabindex="0" data-component="steam" aria-label="Buhar jeneratörü">
+        <rect class="energy-shell" x="454" y="137" width="100" height="226" rx="28"/>
+        <path class="energy-shell-detail" d="M454 181 H554 M454 325 H554 M503 184 V324"/>
+        <path class="energy-exchanger-primary" d="M469 202 H485 V222 H469 V242 H485 V262 H469 V282 H485 V304"/>
+        <path class="energy-exchanger-secondary" d="M521 200 H538 V222 H521 V242 H538 V262 H521 V282 H538 V302"/>
+        <circle class="energy-port hot" cx="454" cy="160" r="5"/><circle class="energy-port cold" cx="454" cy="340" r="5"/>
+        <circle class="energy-port vapor" cx="554" cy="180" r="5"/><circle class="energy-port cold" cx="554" cy="337" r="5"/>
+        <text x="504" y="403" text-anchor="middle">BUHAR JENERATÖRÜ</text>
+        <text class="energy-caption" x="504" y="422" text-anchor="middle">ısı geçer · su karışmaz</text>
+    </g>
+    <g class="energy-component" role="button" tabindex="0" data-component="turbine" aria-label="Buhar türbini">
+        <path class="energy-turbine-shell" d="M755 145 L872 161 V207 L755 222 Z"/>
+        <path class="energy-shell-detail" d="M759 148 V220 M869 162 V207"/>
+        <g class="energy-turbine-rotor"><circle cx="810" cy="183" r="20"/><path d="M810 163 V203 M790 183 H830 M797 170 L823 196 M823 170 L797 196"/></g>
+        <path class="energy-shaft" d="M873 183 H920"/>
+        <text x="812" y="256" text-anchor="middle">TÜRBİN</text><text class="energy-caption" x="812" y="275" text-anchor="middle">temsili mekanik hareket</text>
+    </g>
+    <g class="energy-component" role="button" tabindex="0" data-component="generator" aria-label="Elektrik jeneratörü">
+        <rect class="energy-shell" x="920" y="145" width="132" height="76" rx="15"/>
+        <circle class="energy-stator" cx="985" cy="183" r="25"/><circle class="energy-generator-core" cx="985" cy="183" r="12"/>
+        <path class="energy-stator-mark" d="M985 154 V160 M985 206 V212 M956 183 H962 M1008 183 H1014"/>
+        <text x="986" y="256" text-anchor="middle">JENERATÖR</text><text class="energy-caption" x="986" y="275" text-anchor="middle">temsili elektrik çıkışı</text>
+    </g>
+    <g class="energy-component" role="button" tabindex="0" data-component="condenser" aria-label="Kondenser">
+        <rect class="energy-shell" x="755" y="340" width="164" height="95" rx="14"/>
+        <path class="energy-condenser-tubes" d="M775 362 H899 M775 373 H899 M775 384 H899 M775 395 H899 M775 406 H899"/>
+        <circle class="energy-port cold" cx="755" cy="388" r="5"/>
+        <text x="837" y="466" text-anchor="middle">KONDENSER</text>
+    </g>
+    <text class="energy-transfer-label" x="600" y="307">ISI AKTARIMI →</text>
+    <text class="energy-bottom-note" x="48" y="521">BEAVRS / 193 DEMET · EŞİT GÜÇ PAYLAŞIMI VARSAYIMI</text>
+    <text class="energy-bottom-note" x="1155" y="521" text-anchor="end">HESAPLANMIŞ İŞLETME TELEMETRİSİ DEĞİLDİR</text>
+</svg></div>
+                        <p class="energy-diagram-note">Çizimdeki akış, buhar, kanat ve elektrik efektleri temsildir; hızları fiziksel debi veya RPM değildir. Bileşene tıklayarak görevini inceleyin.</p>
+                    </section>
                     <div id="lab-volume" class="lab-volume rounded border" aria-label="Etkileşimli 3B alan"><canvas id="lab-volume-canvas"></canvas><div id="lab-three-geometry" class="lab-three-geometry" hidden></div><span class="lab-scene-badge badge bg-label-warning">Temsili animasyon</span><div class="lab-axis-legend" aria-hidden="true">X → &nbsp; Y ↗ &nbsp; Z ↑</div></div>
-                    <div id="lab-geometry-legend" class="lab-geometry-legend small mt-2" aria-label="Geometri renkleri">
+                    <section id="lab-energy-panel" class="energy-panel mt-3" hidden aria-label="Enerji dönüşümü varsayımları ve sonuçları">
+                        <div class="energy-mode-switch mb-3" role="group" aria-label="Enerji hesaplama modu">
+                            <label><input type="radio" name="energy-mode" value="fixed" checked> Sabit Güç</label>
+                            <label><input type="radio" name="energy-mode" value="neutronic"> Nötronik Etki · Eğitimsel</label>
+                        </div>
+                        <div id="energy-neutronic-settings" class="energy-neutronic-settings rounded border p-3 mb-3" hidden>
+                            <div class="d-flex flex-wrap justify-content-between gap-2 align-items-center"><div><strong>Referans senaryo</strong><div id="energy-reference" class="small text-body-secondary" aria-live="polite">Referans seçilmedi.</div></div><div class="d-flex gap-2"><button id="energy-set-reference" type="button" class="btn btn-sm btn-outline-primary" disabled>Aktif tahmini referans yap</button><button id="energy-clear-reference" type="button" class="btn btn-sm btn-outline-secondary" disabled>Referansı kaldır</button></div></div>
+                            <div id="energy-reference-scenario" class="small text-body-secondary mt-1"></div>
+                            <div class="mt-3 energy-sensitivity-control"><label class="form-label energy-control-label" for="energy-sensitivity"><span>Eğitimsel duyarlılık S (boyutsuz, kalibre edilmemiş)</span><output id="energy-sensitivity-value" for="energy-sensitivity">5</output></label><input id="energy-sensitivity" class="form-range" type="range" min="0" max="20" step="0.5" value="5"></div>
+                            <div id="energy-neutronic-status" class="small mt-2" role="status" aria-live="polite">Aktif MCAI tahmini ve kullanıcı tarafından sabitlenmiş referans gerekli.</div>
+                            <div id="energy-neutronic-values" class="small mt-2" hidden><span id="energy-rho-delta"></span> · <span id="energy-power-factor"></span></div>
+                            <p class="small text-body-secondary mb-0 mt-2">Güç çarpanı 0–2 arasında yalnızca görselleştirme için sınırlandırılır; fiziksel güvenlik sınırı değildir. Bu bağıntı nokta kinetiği çözümü değildir.</p>
+                        </div>
+                        <div class="row g-3"><div class="col-12 col-lg-8"><div class="row g-3">
+                            <div class="col-md-4"><label class="form-label energy-control-label" for="energy-power"><span>Başlangıç termal gücü</span><output data-energy="power">50%</output></label><input id="energy-power" class="form-range" type="range" min="0" max="100" step="1" value="50"><div class="small text-body-secondary">BEAVRS ortalama demet gücünün yüzdesi</div></div>
+                            <div class="col-md-4"><label class="form-label energy-control-label" for="energy-hours"><span>Çalışma süresi</span><output data-energy="hours">8 saat</output></label><input id="energy-hours" class="form-range" type="range" min="1" max="24" step="1" value="8"></div>
+                            <div class="col-md-4"><label class="form-label energy-control-label" for="energy-efficiency"><span>Çevrim verimi</span><output data-energy="efficiency">%33</output></label><input id="energy-efficiency" class="form-range" type="range" min="20" max="40" step="1" value="33"><div class="small text-body-secondary">Kullanıcı varsayımı; tesis ölçümü değil</div></div>
+                        </div><div class="d-flex gap-2 mt-3"><button id="energy-animation-toggle" class="btn btn-sm btn-outline-primary" type="button" aria-pressed="false">Animasyonu durdur</button><button id="energy-reset" class="btn btn-sm btn-outline-secondary" type="button">Sıfırla</button></div></div>
+                        <div class="col-12 col-lg-4"><div id="energy-component-detail" class="energy-detail rounded p-3 h-100" aria-live="polite">Bilgi için şemadaki bir bileşeni seçin.</div></div></div>
+                        <div id="energy-result-mode" class="small fw-semibold text-body-secondary mt-3" role="status" aria-live="polite">Sabit güç varsayımı</div>
+                        <div class="row g-2 mt-2 energy-results"><div class="col-sm-6 col-xl-3"><div class="rounded border p-2"><small>Termal güç</small><strong data-energy="thermal-mw"></strong></div></div><div class="col-sm-6 col-xl-3"><div class="rounded border p-2"><small>Termal enerji</small><strong data-energy="thermal-mwh"></strong></div></div><div class="col-sm-6 col-xl-3"><div class="rounded border p-2"><small>Elektrik eşdeğeri</small><strong data-energy="electric-mwh"></strong></div></div><div class="col-sm-6 col-xl-3"><div class="rounded border p-2"><small>Kalan termal enerji</small><strong data-energy="remaining-mwh"></strong></div></div></div>
+                        <div class="energy-prediction mt-3 rounded border p-3"><strong>Aktif MCAI tahmini</strong><div id="energy-mcai-prediction" class="small mt-1" aria-live="polite">Henüz MCAI tahmini yapılmadı.</div><small class="text-body-secondary">k-effective Sabit Güç hesabına girmez; eğitimsel modda yalnızca varsayımsal reaktivite tepkisi kullanılır. Ham kappa-fission alanı mutlak güç dağıtımı için kullanılmaz.</small></div>
+                        <section class="energy-field-summary rounded border p-3 mt-3" aria-label="Ham 3B alan özeti"><strong>Ham kappa-fission alanı · [z,y,x]</strong><div id="energy-field-status" class="small text-body-secondary mt-1">Aktif tahmin bekleniyor.</div><div id="energy-field-metrics" class="small mt-2" hidden></div><div id="energy-axial-chart" class="energy-axial-chart mt-2" role="img" aria-label="Eksenel katman toplamları" hidden></div><small class="text-body-secondary">Katman toplamları işaretli ham değerlerden alınır; turuncu pozitif, mavi negatif toplamı gösterir. Negatif voxeller korunur. Yerel MW veya fiziksel olarak normalize edilmiş güç değildir.</small></section>
+                        <p class="small text-body-secondary mt-3 mb-0">Nötronik Etki modu, MCAI'nin k-effective tahmininden hesaplanan reaktivite farkını kullanıcı tanımlı bir duyarlılık katsayısıyla temsili güce dönüştürür. Bu sonuç OpenMC güç hesabı, zaman bağımlı reaktör kinetiği çözümü veya gerçek tesis gücü tahmini değildir.</p>
+                        <p class="small text-body-secondary mt-3 mb-0">Bu modül BEAVRS referans bilgileri (3411 MWt, 193 demet) ve seçilen güç, süre ve verim varsayımlarıyla enerji dönüşümünü eğitim amaçlı gösterir. Demet başına yaklaşık 17,67 MWt eşit paylaşım ortalamasıdır; güvenli maksimum güç değildir. Gerçek reaktör işletim simülasyonu değildir. Buhar basıncı/sıcaklığı, debi, RPM, reaktör kinetiği ve şebeke yükü hesaplanmaz.</p>
+                    </section>
+                    <div id="lab-scene-controls"><div id="lab-geometry-legend" class="lab-geometry-legend small mt-2" aria-label="Geometri renkleri">
                         <label class="form-check me-3" title="Ham alan değiştirilmez. Renk bantları temsili geometride yakıt konumlarına yerleştirilir; gerçek geometri maskesi doğrulanmadı."><input class="form-check-input" type="checkbox" id="lab-show-fuel-field" checked> Ham ML alanını yakıt üzerinde göster</label>
                         <span><i class="lab-swatch lab-swatch-cladding"></i> Kaplama</span>
                         <span><i class="lab-swatch lab-swatch-pellet"></i> Pelet</span>
@@ -98,9 +204,24 @@
                     </div>
                     <div class="d-flex flex-wrap justify-content-between gap-2 mt-3 small text-body-secondary"><span>Sol sürükle: döndür · Sağ sürükle: kaydır · Tekerlek: yakınlaştır · Tıkla: konum seç</span><span id="lab-selected-3d" aria-live="polite">Konum seçilmedi</span></div>
                     <div id="lab-energy-scale" hidden><div id="lab-color-scale" class="lab-color-scale mt-3" aria-hidden="true"></div><div class="d-flex justify-content-between small text-body-secondary"><span id="lab-scale-min">0</span><span id="lab-scale-zero">DEMO göreli renk</span><span id="lab-scale-max">1</span></div><p id="lab-scale-caption" class="small text-body-secondary mb-0">Sentetik DEMO normalize kappa-fission. Nötron akısı değildir.</p></div>
+                    </div>
                 </div>
             </section>
 
+            <section class="card mb-4 lab-kinetics-card" id="lab-kinetics" aria-label="Eğitimsel nokta kinetiği">
+                <div class="card-body"><details id="kinetics-details"><summary class="fw-semibold">Eğitimsel nokta kinetiği · ayrı fizik modeli</summary>
+                    <p class="small text-body-secondary mt-3">Tek gecikmiş nötron grubu: dn/dt = ((ρ−β)/Λ)n + λC; dC/dt = (β/Λ)n − λC. β=0,0065, λ=0,08 s⁻¹, Λ=0,001 s eğitimsel varsayımlardır; MCAI modelinden veya OpenMC'den kalibre edilmedi. Başlangıç: n=1, C=β/(Λλ). Küçük ±20 pcm adımı t=2 s'de uygulanır; 0–60 s aralığı Δt=0,02 s örtük Euler ile çözülür.</p>
+                    <p class="small text-body-secondary">Grafiklerdeki normalize güç nötron popülasyonuna orantılı kabul edilir. Bu model tek 17×17 demet için üretilen k-effective tahmininden, SCADA'nın MW/MWh hesabından ve gerçek işletme geçişlerinden bağımsızdır.</p>
+                    <div class="row g-2 align-items-end mb-2"><div class="col-sm-5"><label class="form-label" for="kinetics-preset">Küçük eğitim senaryosu</label><select class="form-select" id="kinetics-preset"><option value="critical">Kritik denge (0 pcm)</option><option value="positive">Küçük pozitif adım (+20 pcm)</option><option value="negative">Küçük negatif adım (−20 pcm)</option></select></div><div class="col-sm-3"><label class="form-label" for="kinetics-speed">Grafik oynatma hızı</label><select class="form-select" id="kinetics-speed"><option value="1">1×</option><option value="5" selected>5×</option><option value="10">10×</option><option value="20">20×</option></select></div><div class="col-sm-4 d-flex flex-wrap gap-2"><button class="btn btn-sm btn-primary" id="kinetics-start" type="button">Başlat</button><button class="btn btn-sm btn-outline-secondary" id="kinetics-pause" type="button">Duraklat</button><button class="btn btn-sm btn-outline-secondary" id="kinetics-reset" type="button">Sıfırla</button></div></div>
+                    <div class="d-flex flex-wrap justify-content-between gap-2 small mb-3"><span id="kinetics-status" role="status" aria-live="polite">Kritik denge hazır. Başlat ile zaman eksenini oynatın.</span><span id="kinetics-clock">0,0 / 60 s</span></div>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6"><div class="kinetics-chart"><div>Normalize güç <output data-kinetics-value="normalizedPower">1,0000</output></div><canvas data-kinetics-chart="normalizedPower" aria-label="Normalize güç zaman grafiği"></canvas></div></div>
+                        <div class="col-12 col-md-6"><div class="kinetics-chart"><div>Reaktivite <output data-kinetics-value="reactivity">0 pcm</output></div><canvas data-kinetics-chart="reactivity" aria-label="Reaktivite zaman grafiği"></canvas></div></div>
+                        <div class="col-12 col-md-6"><div class="kinetics-chart"><div>Normalize nötron popülasyonu <output data-kinetics-value="normalizedNeutrons">1,0000</output></div><canvas data-kinetics-chart="normalizedNeutrons" aria-label="Normalize nötron popülasyonu zaman grafiği"></canvas></div></div>
+                        <div class="col-12 col-md-6"><div class="kinetics-chart"><div>Normalize gecikmiş nötron öncülleri <output data-kinetics-value="normalizedPrecursors">1,0000</output></div><canvas data-kinetics-chart="normalizedPrecursors" aria-label="Normalize öncül yoğunluğu zaman grafiği"></canvas></div></div>
+                    </div>
+                </details></div>
+            </section>
             <section class="card mb-4 lab-results-card">
                 <div class="card-header"><h2 class="h5 mb-0">Tahmin ve hesaplama durumu</h2></div>
                 <div class="card-body">

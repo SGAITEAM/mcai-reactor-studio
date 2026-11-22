@@ -72,7 +72,7 @@ export function mountPrediction(root, controls, insertion, { onPrediction, onInv
                 note: 'Araştırma modeli ham çıktısı; kırpma, maske ve yeniden normalizasyon uygulanmaz. Bağımsız fiziksel kabul değerlendirmesi yoktur.' };
             download.hidden = false;
             fieldSummary.textContent = `Ham 3B tahmin: 20×17×17 [z,y,x]; ${body.negative_voxel_count} negatif voxel. Görselleştirmede demo verisi kullanılıyor.`;
-            onPrediction?.(body);
+            onPrediction?.(body, scenario);
             root.dataset.prediction = 'real-provisional';
             status.className = 'small mt-3 text-success';
             status.textContent = 'OpenMC referanslarıyla değerlendirilmiş araştırma modelinin ham tahmini alındı.';

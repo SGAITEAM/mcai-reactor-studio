@@ -5,6 +5,9 @@ import { mountVolume } from './volume.js';
 import { mountSlice } from './slice.js';
 import { createGeometryLayout, setGroupInsertion } from './geometry-data.js';
 import { mountThreeGeometry } from './geometry-three.js';
+import { mountEnergyConversion } from './energy-conversion.js';
+import { mountStudioFullscreen } from './studio-fullscreen.js';
+import { mountKineticsPanel } from './kinetics-panel.js';
 
 const root = document.getElementById('simulation-lab');
 if (root) {
@@ -23,23 +26,13 @@ if (root) {
     const selected3d = document.getElementById('lab-selected-3d');
     const volume = mountVolume(volumeCanvas, activeField, selected3d, layout.types);
     const studio = document.getElementById('lab-studio');
-    const fullscreen = document.getElementById('lab-fullscreen');
-    fullscreen.addEventListener('click', async () => {
-        try {
-            if (document.fullscreenElement === studio) await document.exitFullscreen();
-            else await studio.requestFullscreen();
-        } catch {
-            fullscreen.title = 'Tam ekran bu tarayıcıda kullanılamıyor';
-        }
-    });
-    document.addEventListener('fullscreenchange', () => {
-        const active = document.fullscreenElement === studio;
-        fullscreen.textContent = active ? 'Tam ekrandan çık' : 'Tam ekran';
-        fullscreen.setAttribute('aria-pressed', String(active));
-        window.dispatchEvent(new Event('resize'));
+    let activeView = 'geometry';
+    const studioFullscreen = mountStudioFullscreen(studio, [document.getElementById('lab-fullscreen'), document.getElementById('energy-fullscreen')], {
+        isConversion: () => activeView === 'conversion',
     });
     let threeGeometry = null;
-    let activeView = 'geometry';
+    const conversion = mountEnergyConversion(document.getElementById('lab-studio'));
+    const kinetics = mountKineticsPanel(document.getElementById('lab-kinetics'));
     const particleShow = document.getElementById('lab-show-particles');
     const fissionShow = document.getElementById('lab-show-fission');
     const particlePause = document.getElementById('lab-particles-pause');
@@ -52,11 +45,20 @@ if (root) {
     }
     updatePauseLabel();
     function showRenderer() {
-        const useThree = threeGeometry !== null;
+        const conversionActive = activeView === 'conversion';
+        const useThree = threeGeometry !== null && !conversionActive;
         threeContainer.hidden = !useThree;
-        volumeCanvas.hidden = useThree;
-        threeGeometry?.setView(activeView);
+        volumeCanvas.hidden = useThree || conversionActive;
+        if (!conversionActive) threeGeometry?.setView(activeView);
         threeGeometry?.setVisible(useThree);
+        document.getElementById('lab-volume').hidden = conversionActive;
+        document.getElementById('lab-energy-conversion').hidden = !conversionActive;
+        document.getElementById('lab-energy-panel').hidden = !conversionActive;
+        document.getElementById('lab-scene-controls').hidden = conversionActive;
+        document.getElementById('lab-field-source-controls').hidden = conversionActive;
+        document.getElementById('lab-raw-field-warning').hidden = conversionActive || sourceSelect.value !== 'raw';
+        document.getElementById('lab-reset-view').hidden = conversionActive;
+        document.getElementById('lab-studio').classList.toggle('conversion-active', conversionActive);
     }
     mountThreeGeometry(threeContainer, layout, selected3d).then(scene => {
         threeGeometry = scene;
@@ -128,11 +130,12 @@ if (root) {
         document.getElementById('lab-slice-source').textContent = raw
             ? 'Veri kaynağı: araştırma modeli ham tahmini [z,y,x].'
             : 'Veri kaynağı: sentetik DEMO.';
-        document.getElementById('lab-raw-field-warning').hidden = !raw;
+        document.getElementById('lab-raw-field-warning').hidden = !raw || activeView === 'conversion';
         document.querySelector('label[for="lab-view-energy"]').textContent = raw ? 'Ham ML alanı' : 'Enerji dağılımı · DEMO';
         document.getElementById('lab-slice-canvas').closest('.card').querySelector('.card-header p').textContent = raw
             ? 'Aynı ham [z,y,x] model dizisinden oluşturulur'
             : 'Aynı sentetik 3B veri dizisinden oluşturulur';
+        if (activeView === 'conversion') return;
         document.getElementById('lab-view-description').textContent = activeView === 'energy'
             ? (raw ? '20×17×17 [z,y,x] · araştırma modeli ham çıktısı' : '20×17×17 [z,y,x] · sentetik DEMO normalize kappa-fission')
             : (raw ? 'Reaktör geometrisi üzerinde ham model alanının yakıt konumlarında görsel kodlaması' : '17×17 BEAVRS referans yerleşimi · 264 yakıt, 24 kılavuz, 1 enstrümantasyon');
@@ -147,20 +150,24 @@ if (root) {
     sourceSelect.addEventListener('change', selectField);
     prediction = mountPrediction(root, parameterSliders, insertion, {
         onInvalidated() {
+            conversion.setPrediction(null);
             rawField = null;
             rawOption.disabled = true;
             rawOption.textContent = 'GERÇEK MODEL HAM TAHMİNİ (tahmin bekleniyor)';
             sourceSelect.value = 'demo';
             selectField();
         },
-        onPrediction(payload) {
+        onPrediction(payload, scenario) {
+            conversion.setPrediction(payload, scenario);
             rawField = createRawPredictionField(payload);
             rawOption.disabled = false;
             rawOption.textContent = 'GERÇEK MODEL HAM TAHMİNİ';
             sourceSelect.value = 'raw';
             selectField();
-            document.getElementById('lab-view-geometry').checked = true;
-            document.getElementById('lab-view-geometry').dispatchEvent(new Event('change', { bubbles: true }));
+            if (activeView !== 'conversion') {
+                document.getElementById('lab-view-geometry').checked = true;
+                document.getElementById('lab-view-geometry').dispatchEvent(new Event('change', { bubbles: true }));
+            }
         },
     });
     function updateInsertion(percent) {
@@ -173,21 +180,25 @@ if (root) {
     for (const radio of document.querySelectorAll('input[name="lab-view"]')) {
         radio.addEventListener('change', () => {
             if (!radio.checked) return;
+            kinetics.pause();
+            if (activeView !== radio.value && studioFullscreen.expanded) void studioFullscreen.close();
             const energy = radio.value === 'energy';
+            const scada = radio.value === 'conversion';
             activeView = radio.value;
-            volume.setView(radio.value);
+            if (!scada) volume.setView(radio.value);
             showRenderer();
-            document.getElementById('lab-geometry-controls').hidden = energy;
+            document.getElementById('lab-geometry-controls').hidden = energy || scada;
             document.getElementById('lab-energy-controls').hidden = !energy;
-            document.querySelector('.lab-control-drawer').hidden = energy;
+            document.querySelector('.lab-control-drawer').hidden = energy || scada;
             document.querySelector('.lab-energy-drawer').hidden = !energy;
-            document.getElementById('lab-energy-scale').hidden = !energy && activeField.source !== 'raw-ml-prediction';
-            document.getElementById('lab-geometry-legend').hidden = energy;
-            document.querySelector('.lab-scene-badge').hidden = energy;
+            document.getElementById('lab-energy-scale').hidden = scada || (!energy && activeField.source !== 'raw-ml-prediction');
+            document.getElementById('lab-geometry-legend').hidden = energy || scada;
+            document.querySelector('.lab-scene-badge').hidden = energy || scada;
             queueMicrotask(updateScale);
-            document.getElementById('lab-view-description').textContent = energy
-                ? '20×17×17 [z, y, x] · normalize kappa-fission · sentetik DEMO'
-                : '17×17 BEAVRS referans yerleşimi · 264 yakıt, 24 kılavuz, 1 enstrümantasyon';
+            document.getElementById('lab-view-description').textContent = scada
+                ? 'İki ayrı soğutma devresi · varsayımsal demet enerji dönüşümü'
+                : energy ? '20×17×17 [z, y, x] · normalize kappa-fission · sentetik DEMO'
+                    : '17×17 BEAVRS referans yerleşimi · 264 yakıt, 24 kılavuz, 1 enstrümantasyon';
         });
     }
     const layer = document.getElementById('lab-layer');

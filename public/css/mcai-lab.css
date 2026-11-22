@@ -47,3 +47,123 @@
 @media (min-width: 1200px) { .lab-volume { height: clamp(540px, 69vh, 980px); } }
 @media (max-width: 991.98px) { .lab-studio-controls { position: static; width: 100%; max-height: none; margin-top: 12px; box-shadow: none; } .lab-volume { height: min(65vh, 650px); min-height: 390px; } .lab-scene-card:fullscreen .lab-studio-controls { max-height: 32vh; overflow: auto; } .lab-scene-card:fullscreen .lab-volume { min-height: 0; } }
 @media (max-width: 575.98px) { .lab-volume { height: 390px; } .lab-parameter-row { grid-template-columns: minmax(0, 1fr) minmax(112px, auto); } }
+
+/* Educational energy conversion: an SVG HMI, never plant telemetry. */
+.energy-conversion {
+  --energy-duration: 2.65s;
+  background: #151e2c;
+  color: #e6eef6;
+  border-color: #34445a !important;
+  box-shadow: inset 0 1px 0 #ffffff0a;
+  overflow: hidden;
+}
+#lab-field-source-controls[hidden], #lab-energy-panel[hidden], #lab-energy-conversion[hidden], #lab-scene-controls[hidden], #lab-reset-view[hidden] { display: none !important; }
+.energy-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 1rem 1.4rem; border-bottom: 1px solid #34445a;
+  background: linear-gradient(110deg, #1f2c3d, #182334);
+}
+.energy-heading > div:first-child { display: grid; gap: .2rem; }
+.energy-heading strong { color: #f3f6fb; font-size: 1.04rem; letter-spacing: .02em; }
+.energy-heading-kicker { font-size: .65rem; font-weight: 700; letter-spacing: .17em; color: #9ab2c9; }
+.energy-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; }
+.energy-system-status { font-size: .67rem; font-weight: 700; letter-spacing: .12em; color: #b3cddd; white-space: nowrap; }
+.energy-fullscreen-status { font-size: .72rem; color: #c0d9e7; }
+.energy-system-status i { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #80c4ad; }
+.energy-diagram-scroll { overflow-x: auto; padding: 0 .6rem; scrollbar-color: #60738b #1a2737; }
+.energy-diagram { display: block; width: min(100%, 137vh, 1800px); min-width: 680px; max-height: min(64vh, 680px); height: auto; margin: auto; font: 600 12px system-ui, sans-serif; }
+.energy-canvas { fill: #1d2a3a; stroke: #405367; stroke-width: 1.2; }
+.energy-zone { stroke: none; }
+.energy-zone-primary { fill: #e2a27307; }.energy-zone-secondary { fill: #8dd2df07; }
+.energy-zone-boundary { fill: none; stroke: #7f9caf; stroke-width: 1.2; stroke-dasharray: 5 7; opacity: .75; }
+.energy-zone-label { fill: #d4e2ec; font-size: 12px; letter-spacing: .11em; }
+.energy-zone-note { fill: #a5bacb; font-size: 11px; font-weight: 400; }
+.energy-flow-track, .energy-flow-pulse { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.energy-flow-track.hot { stroke: #a87557; }.energy-flow-track.cold { stroke: #558da5; }.energy-flow-track.vapor { stroke: #a7b9c8; }
+.energy-flow-pulse { stroke-dasharray: 7 27; animation: energy-flow var(--energy-duration) linear infinite; }
+.energy-flow-pulse.hot { stroke: #f1b88e; }.energy-flow-pulse.cold { stroke: #98d6e3; }.energy-flow-pulse.vapor { stroke: #eef5f7; }
+.energy-electric-track, .energy-electric-pulse { fill: none; stroke: #63998a; stroke-width: 2.5; stroke-linecap: round; }
+.energy-electric-pulse { stroke: #a3dfc0; stroke-dasharray: 6 21; animation: energy-flow var(--energy-duration) linear infinite; }
+.energy-steam-particle { fill: #eff8ff; opacity: .85; offset-path: path('M554 180 H660 V177 H755'); animation: energy-steam-travel var(--energy-duration) linear infinite; }
+.energy-steam-particle.second { animation-delay: calc(var(--energy-duration) / -2); }
+.energy-flow-label { fill: #c1d1dc; font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+.energy-flow-label.hot-text { fill: #e5ae84; }.energy-flow-label.cold-text { fill: #9cd3e0; }.energy-flow-label.vapor-text { fill: #e1eaf0; }.energy-flow-label.electric-text { fill: #a5dec0; }
+.energy-component { cursor: pointer; outline: none; }
+.energy-component > text { fill: #e0eaf1; font-size: 12px; font-weight: 700; letter-spacing: .07em; pointer-events: none; }
+.energy-component .energy-caption { fill: #aabdcf; font-size: 10px; font-weight: 400; letter-spacing: 0; }
+.energy-component:hover > .energy-shell, .energy-component.selected > .energy-shell, .energy-component:focus-visible > .energy-shell,
+.energy-component:hover > .energy-vessel, .energy-component.selected > .energy-vessel, .energy-component:focus-visible > .energy-vessel,
+.energy-component:hover > .energy-turbine-shell, .energy-component.selected > .energy-turbine-shell, .energy-component:focus-visible > .energy-turbine-shell {
+  stroke: #9dd5e2; stroke-width: 2.5;
+}
+.energy-vessel, .energy-shell, .energy-turbine-shell { fill: #304154; stroke: #94aabc; stroke-width: 1.8; }
+.energy-vessel-cap, .energy-shell-detail { fill: none; stroke: #7692a6; stroke-width: 1.6; }
+.energy-core { fill: #465464; stroke: #d49d76; stroke-width: 1.5; }
+.energy-core-lines { fill: none; stroke: #e4b898; stroke-width: 2.1; }
+.energy-port { stroke: #26394b; stroke-width: 1.5; }.energy-port.hot { fill: #e2a273; }.energy-port.cold { fill: #74baca; }.energy-port.vapor { fill: #d5e2e9; }
+.energy-exchanger-primary, .energy-exchanger-secondary { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.energy-exchanger-primary { stroke: #e2a273; }.energy-exchanger-secondary { stroke: #96c5d3; }
+.energy-turbine-rotor { transform-origin: 810px 183px; animation: energy-spin var(--energy-duration) linear infinite; }
+.energy-turbine-rotor circle { fill: #415a6c; stroke: #a7bdcb; stroke-width: 1.5; }.energy-turbine-rotor path { stroke: #cad9e3; stroke-width: 1.4; }
+.energy-shaft { fill: none; stroke: #a3b5c1; stroke-width: 2; }
+.energy-stator { fill: none; stroke: #87a6b7; stroke-width: 2; }
+.energy-generator-core { fill: #668d8a; stroke: #acd6c3; stroke-width: 1.4; animation: energy-glow var(--energy-duration) ease-in-out infinite alternate; }
+.energy-stator-mark { fill: none; stroke: #aac5d2; stroke-width: 1.5; }
+.energy-condenser-tubes { fill: none; stroke: #9dc5d1; stroke-width: 1.5; }
+.energy-transfer-label { fill: #a9bfcd; font-size: 11px; letter-spacing: .12em; }
+.energy-bottom-note { fill: #9baebd; font-size: 10px; letter-spacing: .05em; }
+.energy-diagram-note { color: #bccbda; font-size: .77rem; padding: 0 1.3rem 1rem; margin: 0; }
+.energy-control-label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .4rem .75rem; width: 100%; line-height: 1.35; }
+.energy-control-label > span { min-width: 0; overflow-wrap: break-word; }
+.energy-control-label output { float: none; justify-self: end; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+.energy-results strong { display: block; margin-top: .4rem; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.energy-results small { color: var(--bs-secondary-color); }
+.energy-detail, .energy-prediction { background: var(--bs-card-bg, var(--bs-body-bg)); color: var(--bs-body-color); border: 1px solid var(--bs-border-color); }
+.energy-detail { border-left: 3px solid var(--bs-secondary-color); transition: border-color .18s ease, background-color .18s ease; }
+.energy-detail.is-selected { border-left-color: #49adbe; background: var(--bs-tertiary-bg); }
+.energy-detail strong { color: var(--bs-heading-color, var(--bs-body-color)); }
+.energy-mode-switch { display: flex; flex-wrap: wrap; gap: .5rem; }
+.energy-mode-switch label { cursor: pointer; padding: .5rem .9rem; border: 1px solid var(--bs-border-color); border-radius: .6rem; background: var(--bs-card-bg, var(--bs-body-bg)); }
+.energy-mode-switch label:has(input:checked) { border-color: #54b4c5; background: var(--bs-tertiary-bg); font-weight: 700; }
+.energy-neutronic-settings, .energy-field-summary { background: var(--bs-card-bg, var(--bs-body-bg)); border-color: var(--bs-border-color) !important; }
+.energy-response-active .energy-results > div > div { border-color: #54b4c5 !important; }
+.energy-sensitivity-control { max-width: 580px; }
+.energy-axial-chart { display: flex; align-items: end; gap: 3px; height: 76px; max-width: 620px; padding: 4px; border-bottom: 1px solid var(--bs-border-color); }
+.energy-axial-bar { flex: 1; display: flex; align-items: end; justify-content: center; height: 100%; min-width: 5px; }
+.energy-axial-bar span { display: block; width: min(100%, 16px); border-radius: 3px 3px 0 0; }
+.energy-axial-positive { background: #e9a172; }.energy-axial-negative { background: #76bace; }
+#energy-neutronic-settings[hidden], #energy-neutronic-values[hidden], #energy-field-metrics[hidden], #energy-axial-chart[hidden] { display: none !important; }
+.energy-heading #energy-fullscreen { opacity: 1; color: #f1f7fb; border: 1px solid #85b7ca; background: #315568; font-weight: 600; }
+.energy-heading #energy-fullscreen:hover, .energy-heading #energy-fullscreen:focus-visible { background: #41778d; color: white; border-color: #afe6ef; box-shadow: 0 0 0 2px #afe6ef44; }
+.energy-paused .energy-diagram *, .energy-idle .energy-diagram *, #lab-energy-conversion[hidden] .energy-diagram * { animation-play-state: paused !important; }
+.energy-idle .energy-generator-core { opacity: .45; }
+@keyframes energy-flow { to { stroke-dashoffset: -34; } }
+@keyframes energy-spin { to { transform: rotate(360deg); } }
+@keyframes energy-glow { to { opacity: .48; } }
+@keyframes energy-steam-travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@media (prefers-reduced-motion: reduce) { .energy-diagram * { animation: none !important; } }
+@media (max-width: 767.98px) { .energy-heading { padding: .8rem; }.energy-diagram { min-width: 680px; }.energy-diagram-note { padding: .3rem .8rem .9rem; } }
+body.energy-overlay-open { overflow: hidden !important; }
+.lab-scene-card.energy-expanded { position: fixed; inset: 0; z-index: 1100; margin: 0 !important; width: 100vw; height: 100dvh; border-radius: 0; overflow: auto; background: var(--bs-body-bg); }
+.lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) { display: flex; flex-direction: column; overflow: auto; background: var(--bs-body-bg); }
+.lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) > .card-header { display: none !important; }
+.lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) > .card-body { display: flex; flex-direction: column; padding: .75rem clamp(.75rem, 2vw, 2rem); min-height: 0; overflow: auto; }
+.lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) #lab-view-switcher,
+.lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) #lab-field-source-controls,
+.lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) #lab-raw-field-warning,
+.lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) #lab-volume,
+.lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) #lab-scene-controls { display: none !important; }
+.lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) .energy-conversion { flex: 0 0 auto; min-height: 0; display: flex; flex-direction: column; }
+.lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) .energy-diagram-scroll { flex: 0 0 auto; min-height: clamp(360px, 54vh, 700px); display: flex; align-items: center; justify-content: safe center; }
+.lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) .energy-diagram { width: min(100%, 115vh, 1800px); min-width: 680px; max-height: none; }
+.lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) .energy-panel { flex: 0 0 auto; }
+.lab-kinetics-card summary { cursor: pointer; }
+.kinetics-chart { padding: .9rem; border: 1px solid var(--bs-border-color); border-radius: .65rem; background: var(--bs-card-bg, var(--bs-body-bg)); }
+.kinetics-chart > div { display: flex; justify-content: space-between; gap: .75rem; color: var(--bs-heading-color, var(--bs-body-color)); font-weight: 600; }
+.kinetics-chart output { color: var(--bs-secondary-color); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kinetics-chart canvas { display: block; width: 100%; height: 160px; margin-top: .45rem; }
+@media (max-height: 760px) {
+  .lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) .energy-diagram-scroll { min-height: 360px; }
+  .lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) .energy-diagram { width: min(100%, 115vh); }
+  .lab-scene-card.conversion-active:is(:fullscreen, .energy-expanded) .energy-heading { padding: .55rem 1.2rem; }
+}
