@@ -1,4 +1,4 @@
-import { colorFor, valueAt } from './field.js';
+import { fieldColor, valueAt } from './field.js';
 
 export function sliceCoordinate(plane, index, column, row) {
     if (plane === 'xy') return [index, row, column];
@@ -9,7 +9,7 @@ export function sliceCoordinate(plane, index, column, row) {
 
 export function mountSlice(canvas, field, selected) {
     const context = canvas.getContext('2d');
-    const maximum = Math.max(...field.values);
+    let activeField = field;
     let plane = 'xy', index = 10;
     const dimensions = { xy: [17, 17, 20], xz: [17, 20, 17], yz: [17, 20, 17] };
 
@@ -30,8 +30,8 @@ export function mountSlice(canvas, field, selected) {
         for (let row = 0; row < rows; row++) {
             for (let column = 0; column < columns; column++) {
                 const [z, y, x] = coordinate(column, row);
-                context.fillStyle = field.fuelMask && !field.fuelMask[y * 17 + x]
-                    ? '#777b89' : colorFor(valueAt(field, z, y, x), maximum);
+                context.fillStyle = activeField.fuelMask && !activeField.fuelMask[y * 17 + x]
+                    ? '#777b89' : fieldColor(activeField, valueAt(activeField, z, y, x));
                 context.fillRect(column * size, row * size, size + 0.2, size + 0.2);
             }
         }
@@ -45,12 +45,13 @@ export function mountSlice(canvas, field, selected) {
         const row = Math.floor((event.clientY - bounds.top) / size);
         if (column < 0 || column >= columns || row < 0 || row >= rows) return;
         const [z, y, x] = coordinate(column, row);
-        selected.textContent = field.fuelMask && !field.fuelMask[y * 17 + x]
+        selected.textContent = activeField.fuelMask && !activeField.fuelMask[y * 17 + x]
             ? `x=${x}, y=${y}, z=${z} · yakıt dışı konum`
-            : `x=${x}, y=${y}, z=${z} · bağıl pay ${valueAt(field, z, y, x).toExponential(3)}`;
+            : `x=${x}, y=${y}, z=${z} · alan degeri ${valueAt(activeField, z, y, x).toExponential(6)}`;
     });
     new ResizeObserver(render).observe(canvas);
     return {
+        setField(value) { activeField = value; selected.textContent = 'Bir hücre seçin.'; render(); },
         setPlane(value) { plane = value; index = Math.min(index, dimensions[plane][2] - 1); render(); },
         setIndex(value) { index = value; render(); },
         maxIndex() { return dimensions[plane][2] - 1; },

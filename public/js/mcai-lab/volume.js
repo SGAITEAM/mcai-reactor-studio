@@ -1,4 +1,4 @@
-import { colorFor, valueAt } from './field.js';
+import { fieldColor, valueAt } from './field.js';
 
 export function mountVolume(canvas, field, selected, geometry = null) {
     if (geometry !== null && (geometry.length !== 289 || Array.from(geometry).some(type =>
@@ -7,7 +7,7 @@ export function mountVolume(canvas, field, selected, geometry = null) {
     }
     const context = canvas.getContext('2d');
     const container = canvas.parentElement;
-    const maximum = Math.max(...field.values);
+    let activeField = field;
     const state = { yaw: -0.72, pitch: 0.42, zoom: 1, panX: 0, panY: 0, layer: 20, threshold: 0, mode: 'all', view: 'geometry', showColumns: true, showRods: true, showGuides: true, showFuel: true, insertion: 0, currentInsertion: 0 };
     let projected = [];
     let frame = 0;
@@ -96,14 +96,15 @@ export function mountVolume(canvas, field, selected, geometry = null) {
             return;
         }
         const points = [];
-        for (let z = 0; z < field.shape[0]; z++) {
+        const magnitude = Math.max(Math.abs(activeField.minimum), Math.abs(activeField.maximum)) || 1;
+        for (let z = 0; z < activeField.shape[0]; z++) {
             if (state.layer !== 20 && z !== state.layer) continue;
-            for (let y = 0; y < field.shape[1]; y++) {
-                for (let x = 0; x < field.shape[2]; x++) {
-                    if (field.fuelMask && !field.fuelMask[y * 17 + x]) continue;
+            for (let y = 0; y < activeField.shape[1]; y++) {
+                for (let x = 0; x < activeField.shape[2]; x++) {
+                    if (activeField.fuelMask && !activeField.fuelMask[y * 17 + x]) continue;
                     if (state.mode === 'surface' && x > 0 && x < 16 && y > 0 && y < 16 && z > 0 && z < 19) continue;
-                    const value = valueAt(field, z, y, x);
-                    if (value / maximum < state.threshold) continue;
+                    const value = valueAt(activeField, z, y, x);
+                    if (Math.abs(value) / magnitude < state.threshold) continue;
                     const position = project(x - 8, y - 8, z - 9.5, scale, width, height);
                     points.push({ x, y, z, value, ...position });
                 }
@@ -113,7 +114,7 @@ export function mountVolume(canvas, field, selected, geometry = null) {
         const size = Math.max(2, scale * (state.layer === 20 ? 0.78 : 0.95));
         for (const point of points) {
             context.globalAlpha = state.layer === 20 ? 0.38 : 0.86;
-            context.fillStyle = colorFor(point.value, maximum);
+            context.fillStyle = fieldColor(activeField, point.value);
             context.fillRect(point.px - size / 2, point.py - size / 2, size, size);
         }
         context.globalAlpha = 1;
@@ -144,7 +145,7 @@ export function mountVolume(canvas, field, selected, geometry = null) {
             const point = [...projected].reverse().find(item => Math.abs(item.px - px) < 6 && Math.abs(item.py - py) < 6);
             if (point) selected.textContent = state.view === 'geometry'
                 ? `x=${point.x}, y=${point.y} · ${point.type === 'unknown' ? 'konum türü doğrulanmadı' : point.type}`
-                : `x=${point.x}, y=${point.y}, z=${point.z} · bağıl pay ${point.value.toExponential(3)}`;
+                : `x=${point.x}, y=${point.y}, z=${point.z} · alan degeri ${point.value.toExponential(6)}`;
         }
         drag = null;
     });
@@ -158,6 +159,7 @@ export function mountVolume(canvas, field, selected, geometry = null) {
     new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
     schedule();
     return {
+        setField(value) { activeField = value; projected = []; selected.textContent = 'Konum seçilmedi'; schedule(); },
         setInsertion(value) { state.insertion = value; schedule(); },
         showRods(value) { state.showRods = value; schedule(); },
         showGuides(value) { state.showGuides = value; schedule(); },

@@ -1,0 +1,66 @@
+{
+  "package_version": "0.1.0",
+  "status": "PROVISIONAL_EXPLORATORY",
+  "source": "research/model_512_optimization_v1",
+  "dataset_manifest_sha256": "5ed72d1b4a14970402f4a4036603fd00c2ad1d917048bd698e4d36556daccd5e",
+  "feature_order": [
+    "u235_enrichment_wt_percent",
+    "fuel_temperature_K",
+    "moderator_temperature_K",
+    "coolant_pressure_MPa",
+    "elemental_boron_ppm",
+    "pin_pitch_cm",
+    "pellet_radius_cm",
+    "insertion_percent"
+  ],
+  "field_shape_zyx": [
+    20,
+    17,
+    17
+  ],
+  "array_order": "C",
+  "keff": "0.5 * XGBoost + 0.5 * CatBoost",
+  "field": "PCA12 + CatBoost, raw reconstructed output",
+  "artifact_sha256": {
+    "selected_field_pca.npz": "3828d28ed68bd42942e343bd4015a3e4929512702bfa17facdc11f5566c445e1",
+    "selected_k.joblib": "f94ea516475db1d689971311400b81af8fffec89e0c9fe7c95f043880fc54fe8",
+    "selected_field.joblib": "28a02e10528c45e47fca691595b8aa225369aeb1c5832d5b14f142ffb037d722",
+    "ensemble_keff_xgb_component.joblib": "9093b563804ed401128cdd7d04399c8ca9a008ff1a06a0b0fccb35e9deb63dec"
+  },
+  "selection": {
+    "status": "PROVISIONAL_EXPLORATORY",
+    "keff": {
+      "model": "50/50 XGBoost+CatBoost",
+      "calibration_mae": 0.004368371385852585,
+      "cv_mae": 0.006102160617952214,
+      "prediction_ms_per_case": 0.22446720002335496,
+      "components": [
+        "ensemble_keff_xgb_component.joblib",
+        "selected_k.joblib"
+      ]
+    },
+    "field": {
+      "model": "PCA12+CatBoost",
+      "calibration_relative_l2": 0.035344827121250394,
+      "cv_relative_l2": 0.04022474708151482,
+      "component": "selected_field.joblib",
+      "pca": "selected_field_pca.npz"
+    },
+    "selection_data": "464 train with 5-fold CV, then 25 calibration",
+    "old_23_test_use": "none; previously examined and not independent",
+    "physical_acceptance": "not_assessed"
+  },
+  "training_versions": {
+    "python": "3.11.16",
+    "numpy": "2.1.3",
+    "sklearn": "1.9.0",
+    "xgboost": "3.2.0",
+    "optuna": "5.0.0",
+    "catboost": "1.2.10"
+  },
+  "uncertainty": "NOT_VALIDATED",
+  "domain_of_applicability": "NOT_VALIDATED",
+  "physical_acceptance": "NOT_ASSESSED",
+  "fuel_masks_reference_sha256": "6abbdc3bcbfa0b531fe4f84cbdc63e42a09ae427e0a4a3f8cacc6ed134626156",
+  "joblib_training_version": "not recorded in research/results.json"
+}

@@ -1,0 +1,3 @@
+# Test uses the frozen research artifacts and dataset. Optuna, pandas and
+# OpenMC are not imported. Runtime model libraries suffice.
+-r ../requirements.txt

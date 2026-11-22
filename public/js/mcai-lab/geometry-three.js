@@ -1,9 +1,10 @@
 import { createDemoNeutronParticleLayer } from './demo-neutron-particles.js';
 import { visualConfig } from './visual-config.js';
+import { createEnergyDistributionLayer } from './energy-three.js';
+import { createFuelFieldOverlay } from './fuel-field-overlay.js';
 
-// ReactorGeometryLayer and ControlRodLayer share this scene; the separate
-// EnergyDistributionLayer remains the existing Canvas volume renderer.
-export async function mountThreeGeometry(container, layout) {
+// Geometry, rods and energy share one Scene, Camera, OrbitControls and renderer.
+export async function mountThreeGeometry(container, layout, selected = null) {
     const THREE = await import('three');
     const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
     const scene = new THREE.Scene();
@@ -123,6 +124,27 @@ export async function mountThreeGeometry(container, layout) {
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
     const frameObjects = [fuel, pellets, fuelTips, ...guides, ...controlGroups.values(), ...rodCaps].flat();
     frameObjects.push(...scene.children.filter(item => item.material === instrumentMaterial));
+    const geometryGroup = new THREE.Group();
+    scene.add(geometryGroup);
+    geometryGroup.add(...frameObjects);
+    const energy = createEnergyDistributionLayer(THREE, scene);
+    const fuelOverlay = createFuelFieldOverlay(THREE, scene, layout);
+    let overlayShown = true;
+    let currentView = 'geometry';
+    let particlesShown = true;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    renderer.domElement.addEventListener('click', event => {
+        if (currentView !== 'energy' || !selected || !energy.mesh.visible) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.set(2 * (event.clientX - rect.left) / rect.width - 1,
+            1 - 2 * (event.clientY - rect.top) / rect.height);
+        raycaster.setFromCamera(pointer, camera);
+        const hit = raycaster.intersectObject(energy.mesh)[0];
+        if (!hit || hit.instanceId === undefined) return;
+        const point = energy.inspect(hit.instanceId);
+        if (point) selected.textContent = `x=${point.x}, y=${point.y}, z=${point.z} · ${energy.field.source === 'raw-ml-prediction' ? 'ham ML' : 'DEMO'} ${point.value.toExponential(6)}`;
+    });
     let userMovedCamera = false;
     controls.addEventListener('start', () => { userMovedCamera = true; });
     function setGeometry({ pinPitch, pelletDiameter }) {
@@ -154,6 +176,7 @@ export async function mountThreeGeometry(container, layout) {
         fuelTips.computeBoundingBox();
         for (const { mesh, x, z } of tubes) mesh.position.set(x * spacing, 0, z * spacing);
         particles.setSpacing(spacing);
+        fuelOverlay.setSpacing(spacing);
         for (const group of layout.groups) group.positions.forEach(([y, x], i) => {
             const rod = controlGroups.get(group.id)[i];
             rod.position.x = (x - 8) * spacing;
@@ -207,7 +230,7 @@ export async function mountThreeGeometry(container, layout) {
             frameSamples = 0;
             frameTime = 0;
         }
-        particles.update(elapsed);
+        if (currentView === 'geometry') particles.update(elapsed);
         for (const group of layout.groups) {
             const target = group.insertion / 100;
             for (const rod of controlGroups.get(group.id)) {
@@ -225,6 +248,20 @@ export async function mountThreeGeometry(container, layout) {
     }
     frame = requestAnimationFrame(animate);
     return {
+        setField(value) { energy.setField(value); fuelOverlay.setField(value); fuelOverlay.setVisible(overlayShown && currentView === 'geometry'); if (selected) selected.textContent = 'Konum seçilmedi'; },
+        setView(value) {
+            currentView = value;
+            geometryGroup.visible = value === 'geometry';
+            energy.setVisible(value === 'energy');
+            fuelOverlay.setVisible(overlayShown && value === 'geometry');
+            particles.show(particlesShown && value === 'geometry');
+        },
+        showFuelField(value) { overlayShown = Boolean(value); fuelOverlay.setVisible(overlayShown && currentView === 'geometry'); },
+        setLayer(value) { energy.setLayer(value); },
+        setThreshold(value) { energy.setThreshold(value); },
+        setMode(value) { energy.setMode(value); },
+        get energyField() { return energy.field; },
+        get rendererElement() { return renderer.domElement; },
         setVisible(value) {
             if (visible !== value) {
                 visible = value;
@@ -240,13 +277,13 @@ export async function mountThreeGeometry(container, layout) {
         showPellet(value) { pellets.visible = value; fuelTips.visible = value; fitCamera(); },
         setCladdingTranslucent(value) { fuelMaterial.transparent = value; fuelMaterial.opacity = value ? 0.24 : 1; fuelMaterial.depthWrite = !value; fuelMaterial.needsUpdate = true; },
         setGeometry,
-        showParticles(value) { particles.show(value); },
+        showParticles(value) { particlesShown = Boolean(value); particles.show(particlesShown && currentView === 'geometry'); },
         pauseParticles(value) { particles.pause(value); },
         setParticleSpeed(value) { particles.setSpeed(value); },
         setParticleDensity(value) { particles.setDensity(value); },
         setFissionEnabled(value) { particles.setFissionEnabled(value); },
         get particlesPaused() { return particles.paused; },
         resetCamera() { userMovedCamera = false; camera.position.set(25, 20, 27); controls.target.set(0, 0, 0); fitCamera(true); },
-        dispose() { cancelAnimationFrame(frame); resizeObserver.disconnect(); themeObserver.disconnect(); controls.dispose(); particles.dispose(); renderer.dispose(); cylinder.dispose(); pelletGeometry.dispose(); tubeGeometry.dispose(); tipGeometry.dispose(); rodGeometry.dispose(); rodCapGeometry.dispose(); fuelMaterial.dispose(); pelletMaterial.dispose(); tipMaterial.dispose(); guideMaterial.dispose(); instrumentMaterial.dispose(); rodMaterial.dispose(); container.replaceChildren(); },
+        dispose() { cancelAnimationFrame(frame); resizeObserver.disconnect(); themeObserver.disconnect(); controls.dispose(); particles.dispose(); energy.dispose(); fuelOverlay.dispose(); renderer.dispose(); cylinder.dispose(); pelletGeometry.dispose(); tubeGeometry.dispose(); tipGeometry.dispose(); rodGeometry.dispose(); rodCapGeometry.dispose(); fuelMaterial.dispose(); pelletMaterial.dispose(); tipMaterial.dispose(); guideMaterial.dispose(); instrumentMaterial.dispose(); rodMaterial.dispose(); container.replaceChildren(); },
     };
 }

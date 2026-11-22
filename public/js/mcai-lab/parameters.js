@@ -1,15 +1,12 @@
-// These seven ranges were supplied by the researcher for the UI prototype.
-// They do not assert compatibility with the current V2 model feature contract.
-// Initial values and steps control the UI only; they are not experimental defaults.
+// Slider bounds are UI navigation aids, not validated model training ranges.
 export const parameters = [
-    { key: 'u235_enrichment', label: 'U-235 zenginliği', unit: '%', group: 'Yakıt', detail: 'Yakıtın U-235 izotop payı.', min: 2, max: 4.9, step: 0.01, initial: 3.45, decimals: 2 },
-    { key: 'fuel_temperature', label: 'Yakıt sıcaklığı', unit: 'K', group: 'Yakıt', detail: 'Yakıt sıcaklığı.', min: 600, max: 1200, step: 1, initial: 900, decimals: 0 },
-    { key: 'boron', label: 'Bor konsantrasyonu', unit: 'ppm', group: 'Moderatör', detail: 'Moderatörde çözünen bor.', min: 0, max: 2000, step: 1, initial: 1000, decimals: 0 },
-    { key: 'moderator_temperature', label: 'Moderatör sıcaklığı', unit: 'K', group: 'Moderatör', detail: 'Moderatör sıcaklığı.', min: 550, max: 600, step: 0.1, initial: 575, decimals: 1 },
-    { key: 'moderator_density', label: 'Moderatör yoğunluğu', unit: 'g/cm³', group: 'Moderatör', detail: 'Moderatörün kütle yoğunluğu.', min: 0.70, max: 0.75, step: 0.001, initial: 0.725, decimals: 3 },
-    { key: 'pin_pitch', label: 'Pin pitch', unit: 'cm', group: 'Geometri', detail: 'Pin merkezleri arasındaki mesafe.', min: 1.20, max: 1.30, step: 0.001, initial: 1.25, decimals: 3 },
-    { key: 'pellet_diameter', label: 'Yakıt pelet çapı', unit: 'cm', group: 'Geometri', detail: 'Yakıt peletinin çapı.', min: 0.80, max: 0.85, step: 0.001, initial: 0.825, decimals: 3 },
-    { key: 'inlet_flow', label: 'Giriş akışı', unit: null, group: 'Diğer fiziksel koşullar', detail: 'Senaryo kodundaki birim ve sınırlar doğrulanmayı bekliyor.', min: null, max: null, step: null, initial: null, decimals: null },
+    { key: 'u235_enrichment_wt_percent', label: 'U-235 zenginliği', unit: 'ağ. %', group: 'Yakıt', min: 2, max: 4.9, step: .01, initial: 3.45, decimals: 2 },
+    { key: 'fuel_temperature_K', label: 'Yakıt sıcaklığı', unit: 'K', group: 'Yakıt', min: 600, max: 1200, step: 1, initial: 900, decimals: 0 },
+    { key: 'elemental_boron_ppm', label: 'Elementel bor', unit: 'ppm', group: 'Moderatör', min: 0, max: 2000, step: 1, initial: 1000, decimals: 0 },
+    { key: 'moderator_temperature_K', label: 'Moderatör sıcaklığı', unit: 'K', group: 'Moderatör', min: 550, max: 600, step: .1, initial: 575, decimals: 1 },
+    { key: 'coolant_pressure_MPa', label: 'Soğutucu basıncı', unit: 'MPa', group: 'Moderatör', initial: 15.51320325, inputOnly: true, detail: 'Model paketindeki kayıtlı ilk senaryo değeri. Doğrulanmış slider sınırı yok.' },
+    { key: 'pin_pitch_cm', label: 'Pin pitch', unit: 'cm', group: 'Geometri', min: 1.20, max: 1.30, step: .001, initial: 1.25, decimals: 3 },
+    { key: 'pellet_diameter_cm', label: 'Yakıt pelet çapı', unit: 'cm', group: 'Geometri', min: .80, max: .85, step: .001, initial: .825, decimals: 3, detail: 'API için ikiye bölünerek pelet yarıçapına çevrilir.' },
 ];
 
 export function formatValue(parameter, value) {
@@ -17,14 +14,15 @@ export function formatValue(parameter, value) {
 }
 
 export function validateConfiguration(parameter) {
-    if (parameter.min === null || parameter.max === null || parameter.step === null || parameter.initial === null) return false;
-    if (![parameter.min, parameter.max, parameter.step, parameter.initial].every(Number.isFinite)) return false;
-    return parameter.min < parameter.max && parameter.step > 0 && parameter.initial >= parameter.min && parameter.initial <= parameter.max;
+    if (parameter.inputOnly) return Number.isFinite(parameter.initial);
+    return [parameter.min, parameter.max, parameter.step, parameter.initial].every(Number.isFinite)
+        && parameter.min < parameter.max && parameter.step > 0
+        && parameter.initial >= parameter.min && parameter.initial <= parameter.max;
 }
 
 export function mountParameters(container, form, status) {
-    const sliders = new Map();
-    for (const group of ['Yakıt', 'Moderatör', 'Geometri', 'Diğer fiziksel koşullar']) {
+    const controls = new Map();
+    for (const group of ['Yakıt', 'Moderatör', 'Geometri']) {
         const section = document.createElement('details');
         section.className = 'lab-parameter-group border rounded mb-2';
         section.open = group === 'Yakıt';
@@ -37,70 +35,78 @@ export function mountParameters(container, form, status) {
         container.append(section);
 
         for (const parameter of parameters.filter(item => item.group === group)) {
-            const configured = validateConfiguration(parameter);
             const wrapper = document.createElement('div');
             wrapper.className = 'lab-parameter py-2 border-top';
-            const heading = document.createElement('div');
-            heading.className = 'd-flex align-items-center gap-2 mb-2';
             const label = document.createElement('label');
-            label.className = 'form-label fw-semibold mb-0';
+            label.className = 'form-label fw-semibold mb-1';
             label.htmlFor = `parameter-${parameter.key}`;
             label.textContent = parameter.label;
-            const info = document.createElement('span');
-            info.className = 'text-body-secondary';
-            info.title = parameter.detail;
-            info.setAttribute('aria-label', parameter.detail);
-            info.textContent = 'ⓘ';
-            heading.append(label, info);
-
             const row = document.createElement('div');
             row.className = 'lab-parameter-row';
-            const slider = document.createElement('input');
-            slider.type = 'range';
-            slider.className = 'form-range mb-0';
-            slider.id = label.htmlFor;
-            slider.name = parameter.key;
-            slider.disabled = !configured;
-            slider.setAttribute('aria-label', `${parameter.label} sürgüsü`);
-            const output = document.createElement('output');
-            output.className = 'lab-parameter-value text-heading fw-semibold';
-            output.htmlFor = slider.id;
-            if (configured) {
-                slider.min = String(parameter.min);
-                slider.max = String(parameter.max);
-                slider.step = String(parameter.step);
-                slider.value = String(parameter.initial);
-                output.value = formatValue(parameter, slider.value);
-                slider.addEventListener('input', () => {
-                    output.value = formatValue(parameter, slider.value);
-                    status.textContent = '';
-                });
-                sliders.set(parameter.key, slider);
+            const control = document.createElement('input');
+            control.id = label.htmlFor;
+            control.name = parameter.key;
+            control.setAttribute('aria-label', parameter.label);
+            if (parameter.inputOnly) {
+                control.type = 'number';
+                control.step = 'any';
+                control.required = true;
+                control.className = 'form-control';
+                control.value = String(parameter.initial);
+                row.append(control, document.createTextNode(parameter.unit));
             } else {
-                output.value = 'Doğrulama bekliyor';
+                control.type = 'range';
+                control.className = 'form-range mb-0';
+                control.min = String(parameter.min);
+                control.max = String(parameter.max);
+                control.step = String(parameter.step);
+                control.value = String(parameter.initial);
+                const output = document.createElement('output');
+                output.className = 'lab-parameter-value text-heading fw-semibold';
+                output.htmlFor = control.id;
+                output.value = formatValue(parameter, control.value);
+                control.addEventListener('input', () => { output.value = formatValue(parameter, control.value); status.textContent = ''; });
+                row.append(control, output);
             }
-            row.append(slider, output);
-
             const bounds = document.createElement('div');
             bounds.className = 'd-flex justify-content-between small text-body-secondary mt-1';
-            if (configured) {
-                const min = document.createElement('span');
-                const max = document.createElement('span');
-                min.textContent = formatValue(parameter, parameter.min);
-                max.textContent = formatValue(parameter, parameter.max);
-                bounds.append(min, max);
-            } else {
-                bounds.textContent = 'Sınır ve birim doğrulanmadı';
+            if (parameter.inputOnly) bounds.textContent = parameter.detail;
+            else for (const value of [parameter.min, parameter.max]) {
+                const span = document.createElement('span');
+                span.textContent = formatValue(parameter, value);
+                bounds.append(span);
             }
-            wrapper.append(heading, row, bounds);
+            if (parameter.detail && !parameter.inputOnly) label.title = parameter.detail;
+            wrapper.append(label, row, bounds);
             body.append(wrapper);
+            controls.set(parameter.key, control);
         }
     }
+    return controls;
+}
 
-    form.addEventListener('submit', event => {
-        event.preventDefault();
-        status.className = 'small mt-3 text-info';
-        status.textContent = 'Tahmin servisi henüz bağlı değil. Sonuç üretilmedi.';
-    });
-    return sliders;
+export function buildScenario(controls, insertion) {
+    const scenario = {};
+    for (const parameter of parameters) {
+        const control = controls.get(parameter.key);
+        if (!control || (parameter.inputOnly && !control.value.trim())) throw new Error(`${parameter.label}: değer gerekli.`);
+        const value = Number(control.value);
+        if (!Number.isFinite(value) || (parameter.inputOnly && value <= 0) || (parameter.inputOnly && !control.checkValidity())) throw new Error(`${parameter.label}: geçerli bir sayı girin.`);
+        if (!parameter.inputOnly && (value < parameter.min || value > parameter.max)) throw new Error(`${parameter.label}: arayüz sınırları dışında.`);
+        if (parameter.key === 'pellet_diameter_cm') scenario.pellet_radius_cm = value / 2;
+        else scenario[parameter.key] = value;
+    }
+    const percent = Number(insertion.value);
+    if (!Number.isFinite(percent) || percent < 0 || percent > 100) throw new Error('Kontrol çubuğu sokulması geçersiz.');
+    scenario.insertion_percent = percent;
+    return {
+        u235_enrichment_wt_percent: scenario.u235_enrichment_wt_percent,
+        fuel_temperature_K: scenario.fuel_temperature_K,
+        moderator_temperature_K: scenario.moderator_temperature_K,
+        coolant_pressure_MPa: scenario.coolant_pressure_MPa,
+        elemental_boron_ppm: scenario.elemental_boron_ppm,
+        pin_pitch_cm: scenario.pin_pitch_cm,
+        pellet_radius_cm: scenario.pellet_radius_cm,
+        insertion_percent: scenario.insertion_percent,
+    };
 }

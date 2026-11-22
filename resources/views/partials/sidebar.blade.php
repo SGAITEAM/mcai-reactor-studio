@@ -23,10 +23,12 @@
                 <span>Simülasyon Laboratuvarı</span>
             </a>
         </li>
-        @foreach([
-            'tabler-archive' => 'Senaryo Arşivi',
-            'tabler-database' => 'Model ve Veri',
-        ] as $icon => $label)
+        <li class="menu-item {{ request()->routeIs('model-data') ? 'active' : '' }}">
+            <a href="{{ route('model-data') }}" class="menu-link" @if(request()->routeIs('model-data')) aria-current="page" @endif>
+                <i class="menu-icon icon-base ti tabler-database" aria-hidden="true"></i><span>Model ve Veri</span>
+            </a>
+        </li>
+        @foreach(['tabler-archive' => 'Senaryo Arşivi'] as $icon => $label)
             <li class="menu-item disabled">
                 <span class="menu-link" aria-disabled="true" title="Hazırlanıyor">
                     <i class="menu-icon icon-base ti {{ $icon }}" aria-hidden="true"></i>

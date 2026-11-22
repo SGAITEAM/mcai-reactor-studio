@@ -1,0 +1,2 @@
+"""MCAI inference HTTP adapter."""
+

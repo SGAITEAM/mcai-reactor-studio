@@ -19,14 +19,29 @@ export function createField(values, source = 'external', fuelMask = null) {
     }
     const flat = nested ? values.flat(2) : values;
     const count = SHAPE.reduce((product, dimension) => product * dimension, 1);
-    if (flat.length !== count || Array.from(flat).some(value => typeof value !== 'number' || !Number.isFinite(value) || value < 0)) {
+    if (flat.length !== count || Array.from(flat).some(value => typeof value !== 'number' || !Number.isFinite(value) || (source === 'synthetic-demo' && value < 0))) {
         throw new RangeError('Alan 20×17×17 adet sonlu ve negatif olmayan değer içermelidir.');
     }
     if (fuelMask !== null && (fuelMask.length !== SHAPE[1] * SHAPE[2] ||
         Array.from(fuelMask).some(value => value !== 0 && value !== 1 && value !== false && value !== true))) {
         throw new RangeError('Yakıt maskesi 17×17 adet ikili değer içermelidir.');
     }
-    return { shape: SHAPE, values: Float32Array.from(flat), source, fuelMask };
+    const numbers = Float64Array.from(flat);
+    const minimum = Math.min(...numbers), maximum = Math.max(...numbers);
+    return { shape: SHAPE, values: numbers, source, fuelMask, minimum, maximum,
+        negativeCount: numbers.reduce((count, value) => count + (value < 0 ? 1 : 0), 0) };
+}
+
+export function createRawPredictionField(payload) {
+    if (payload?.status !== 'PROVISIONAL_EXPLORATORY' ||
+        !Array.isArray(payload.field_shape_zyx) || payload.field_shape_zyx.join(',') !== SHAPE.join(',')) {
+        throw new RangeError('Ham model alanı sözleşmesi geçersiz.');
+    }
+    const field = createField(payload.raw_normalized_kappa_fission_zyx, 'raw-ml-prediction');
+    if (payload.negative_voxel_count !== undefined && payload.negative_voxel_count !== field.negativeCount) {
+        throw new RangeError('Negatif voxel sayısı uyuşmuyor.');
+    }
+    return field;
 }
 
 export function createSyntheticField() {
@@ -48,6 +63,12 @@ export function valueAt(field, z, y, x) {
     return field.values[fieldIndex(z, y, x, field.shape)];
 }
 
+export function applyFieldToViews(field, { volume, slice, scene }) {
+    volume.setField(field);
+    slice.setField(field);
+    scene?.setField(field);
+}
+
 export function colorFor(value, maximum) {
     const t = Math.max(0, Math.min(1, value / maximum));
     const stops = visualConfig.energy.map(hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
@@ -56,4 +77,16 @@ export function colorFor(value, maximum) {
     const blend = scaled - start;
     const rgb = stops[start].map((channel, index) => Math.round(channel + (stops[start + 1][index] - channel) * blend));
     return `rgb(${rgb.join(',')})`;
+}
+
+// Zero is the neutral reference; each signed half uses its own observed extreme.
+export function fieldColor(field, value) {
+    if (field.source !== 'raw-ml-prediction') return colorFor(value, field.maximum);
+    const negative = value < 0;
+    const t = negative ? Math.min(1, value / Math.min(field.minimum, -Number.MIN_VALUE))
+        : Math.min(1, value / Math.max(field.maximum, Number.MIN_VALUE));
+    const start = negative ? [37, 99, 180] : [168, 180, 196];
+    const end = negative ? [168, 180, 196] : [224, 99, 56];
+    const mix = negative ? 1 - t : t;
+    return `rgb(${start.map((channel, i) => Math.round(channel + (end[i] - channel) * mix)).join(',')})`;
 }

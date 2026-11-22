@@ -9,12 +9,12 @@
         <h1 class="h3 mb-2">Monte Carlo ve vekil model araştırması</h1>
         <p class="text-body-secondary mb-0">17×17 reaktör demeti · OpenMC V2 deney kümesi</p>
     </div>
-    <span class="badge bg-label-warning px-3 py-2">Keşif aşaması · bilimsel kabul bekliyor</span>
+    <span class="badge bg-label-primary px-3 py-2">Keşifsel araştırma modeli · v{{ $model['package_version'] }}</span>
 </header>
 
 <div class="alert alert-info d-flex gap-3 mb-4" role="status">
     <i class="icon-base ti tabler-plug-off icon-md flex-shrink-0" aria-hidden="true"></i>
-    <div><strong>Canlı API bağlantısı yok.</strong> Bu ekran kayıtlı araştırma raporlarının sabit özetidir. Yeni deneyler ve model sonuçları otomatik güncellenmez.</div>
+    <div><strong>Bu özet manifestten okunur; canlı servis durumu değildir.</strong> Tahmin servisine Simülasyon Laboratuvarı üzerinden istek gönderilir. Buradaki çapraz doğrulama sonuçları tekil tahmin belirsizliği değildir.</div>
 </div>
 
 <div class="row g-4 mb-4">
@@ -61,19 +61,19 @@
     </div>
     <div class="col-12 col-xl-5">
         <section class="card h-100">
-            <div class="card-header pb-2"><h2 class="h5 mb-1">Model durumu</h2><p class="text-body-secondary mb-0">Bağımsız test hazırlığında sabitlenen adaylar</p></div>
+            <div class="card-header pb-2"><h2 class="h5 mb-1">Model durumu</h2><p class="text-body-secondary mb-0">Inference paketi v{{ $model['package_version'] }} · {{ $model['status'] }}</p></div>
             <div class="card-body">
                 <div class="pb-3 border-bottom">
                     <span class="badge bg-label-primary mb-2">k<sub>eff</sub></span>
-                    <h3 class="h6 mb-1">Halton 336 · XGBoost</h3>
-                    <p class="small text-body-secondary mb-0">208 başlangıç + 128 Halton eğitim senaryosu</p>
+                    <h3 class="h6 mb-1">%50 XGBoost + %50 CatBoost</h3>
+                    <p class="small text-body-secondary mb-0">OpenMC referanslarına karşı 5 katlı çapraz doğrulama</p>
                 </div>
                 <div class="py-3 border-bottom">
                     <span class="badge bg-label-info mb-2">3B alan</span>
-                    <h3 class="h6 mb-1">Birleşik 464 · PCA12 + XGBoost</h3>
-                    <p class="small text-body-secondary mb-0">208 başlangıç + 128 Halton + 128 adaptif eğitim senaryosu</p>
+                    <h3 class="h6 mb-1">PCA12 + CatBoost</h3>
+                    <p class="small text-body-secondary mb-0">20 × 17 × 17 normalize kappa-fission ham çıktısı</p>
                 </div>
-                <p class="small text-body-secondary mb-0 pt-3">Modeller keşif aşamasındadır. Bağımsız test ve fiziksel kabul sonuçları bekleniyor.</p>
+                <p class="small text-body-secondary mb-0 pt-3">464 eğitim senaryosuyla 5 katlı CV; ayrıca 25 kalibrasyon senaryosu. Bağımsız fiziksel kabul değerlendirmesi yoktur.</p>
             </div>
         </section>
     </div>
@@ -85,10 +85,10 @@
             <div class="card-header pb-2"><h2 class="h5 mb-1">Bilimsel çıktılar</h2><p class="text-body-secondary mb-0">Model ve sürümle eşleşen ölçümler</p></div>
             <div class="card-body">
                 <div class="row g-3">
-                    <div class="col-sm-6"><div class="rounded border p-3 h-100"><span class="small text-body-secondary">k<sub>eff</sub> · OOF MAE</span><div class="h5 my-2">Rapor bekleniyor</div><p class="small mb-0">Halton 336 modelinin değeri doğrulanamadı.</p></div></div>
-                    <div class="col-sm-6"><div class="rounded border p-3 h-100"><span class="small text-body-secondary">3B alan · bağıl L2</span><div class="h5 my-2">Rapor bekleniyor</div><p class="small mb-0">Birleşik 464 modelinin değeri doğrulanamadı.</p></div></div>
+                    <div class="col-sm-6"><div class="rounded border p-3 h-100"><span class="small text-body-secondary">k<sub>eff</sub> · OOF MAE</span><div class="h5 my-2">{{ number_format($model['selection']['keff']['cv_mae'], 6, ',', '') }}</div><p class="small mb-0">%50 XGBoost + %50 CatBoost · 5 katlı CV</p></div></div>
+                    <div class="col-sm-6"><div class="rounded border p-3 h-100"><span class="small text-body-secondary">3B alan · OOF bağıl L2</span><div class="h5 my-2">{{ number_format($model['selection']['field']['cv_relative_l2'], 6, ',', '') }}</div><p class="small mb-0">PCA12 + CatBoost · yaklaşık %{{ number_format(100 * $model['selection']['field']['cv_relative_l2'], 2, ',', '') }}</p></div></div>
                 </div>
-                <p class="small text-body-secondary mt-3 mb-0">Alan, yakıt voxelleri üzerinde normalize fisyon enerjisi üretimi yaklaşımıdır. Mutlak güç değeri değildir.</p>
+                <p class="small text-body-secondary mt-3 mb-0">OpenMC sonuçlarına karşı çapraz doğrulama; gerçek reaktöre karşı deneysel hata veya tekil tahmin garantisi değildir. <a href="{{ route('model-data') }}">Kapsam ve sınırlılıklar</a></p>
             </div>
         </section>
     </div>
@@ -107,5 +107,5 @@
     </div>
 </div>
 
-<p class="small text-body-secondary mt-4 mb-0">Kaynak: 512 senaryo fiziksel kabul takibi v1, bağımsız test ve model dondurma v1, 3B alan eğitim raporu. Görüntülenen özet sabittir.</p>
+<p class="small text-body-secondary mt-4 mb-0">Performans kaynağı: inference-package/model_manifest.json · {{ $model['source'] }}. 512 kayıtlı senaryo bilgisi araştırma özetidir; performans metrikleri 464 eğitim senaryosunun çapraz doğrulamasındandır.</p>
 @endsection
