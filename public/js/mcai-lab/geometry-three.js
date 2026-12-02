@@ -7,11 +7,22 @@ import { createFuelFieldOverlay } from './fuel-field-overlay.js';
 export async function mountThreeGeometry(container, layout, selected = null) {
     const THREE = await import('three');
     const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
     const scene = new THREE.Scene();
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.append(renderer.domElement);
+    // Generate once; do not assign to scene.environment so ML voxel colors stay independent.
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    let environmentTarget;
+    try {
+        environmentTarget = pmrem.fromScene(room, 0.06);
+    } finally {
+        room.dispose();
+        pmrem.dispose();
+    }
 
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 250);
     camera.position.set(25, 20, 27);
@@ -22,18 +33,27 @@ export async function mountThreeGeometry(container, layout, selected = null) {
     controls.maxDistance = 250;
     controls.target.set(0, 0, 0);
     controls.update();
-    scene.add(new THREE.HemisphereLight(0xe4f4ff, 0x46506c, 1.65));
-    const sun = new THREE.DirectionalLight(0xffe7c8, 2.35);
-    sun.position.set(15, 28, 12);
+    // Cross-light the cylinders; the room map supplies the broad satin reflection.
+    scene.add(new THREE.HemisphereLight(0xe4f4ff, 0x46506c, 1.0));
+    const sun = new THREE.DirectionalLight(0xf4f7fc, 2.05);
+    sun.position.set(-16, 19, 12);
     scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xaac8df, 0.5);
+    fill.position.set(12, 10, -9);
+    scene.add(fill);
 
     const palette = visualConfig.geometry;
-    const fuelMaterial = new THREE.MeshStandardMaterial({ color: palette.dark.cladding, metalness: 0.36, roughness: 0.58, side: THREE.DoubleSide });
+    const fuelMaterial = new THREE.MeshStandardMaterial({ color: palette.dark.cladding, metalness: 0.48, roughness: 0.32, side: THREE.DoubleSide });
     const pelletMaterial = new THREE.MeshStandardMaterial({ color: palette.dark.pellet, metalness: 0.12, roughness: 0.8 });
-    const tipMaterial = new THREE.MeshStandardMaterial({ color: palette.dark.fuelHighlight, metalness: 0.28, roughness: 0.55 });
-    const guideMaterial = new THREE.MeshStandardMaterial({ color: palette.dark.guide, metalness: 0.35, roughness: 0.3, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide });
-    const instrumentMaterial = new THREE.MeshStandardMaterial({ color: palette.dark.instrument, metalness: 0.52, roughness: 0.3, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
-    const rodMaterial = new THREE.MeshStandardMaterial({ color: palette.dark.control, metalness: 0.18, roughness: 0.72 });
+    const tipMaterial = new THREE.MeshStandardMaterial({ color: palette.dark.fuelHighlight, metalness: 0.35, roughness: 0.57 });
+    const guideMaterial = new THREE.MeshStandardMaterial({ color: palette.dark.guide, metalness: 0.42, roughness: 0.40, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide });
+    const instrumentMaterial = new THREE.MeshStandardMaterial({ color: palette.dark.instrument, metalness: 0.46, roughness: 0.48, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
+    const rodMaterial = new THREE.MeshStandardMaterial({ color: palette.dark.control, metalness: 0.22, roughness: 0.68 });
+    for (const [material, intensity] of [[fuelMaterial, 0.8], [tipMaterial, 0.55],
+        [guideMaterial, 0.45], [instrumentMaterial, 0.5], [rodMaterial, 0.3]]) {
+        material.envMap = environmentTarget.texture;
+        material.envMapIntensity = intensity;
+    }
     const cylinder = new THREE.CylinderGeometry(visualConfig.dimensions.claddingRadius, visualConfig.dimensions.claddingRadius, 12, 10, 1, true);
     const pelletGeometry = new THREE.CylinderGeometry(visualConfig.dimensions.pelletRadius, visualConfig.dimensions.pelletRadius, 11.8, 10);
     const tubeGeometry = new THREE.CylinderGeometry(0.39, 0.39, 12.1, 12, 1, true);
@@ -284,6 +304,6 @@ export async function mountThreeGeometry(container, layout, selected = null) {
         setFissionEnabled(value) { particles.setFissionEnabled(value); },
         get particlesPaused() { return particles.paused; },
         resetCamera() { userMovedCamera = false; camera.position.set(25, 20, 27); controls.target.set(0, 0, 0); fitCamera(true); },
-        dispose() { cancelAnimationFrame(frame); resizeObserver.disconnect(); themeObserver.disconnect(); controls.dispose(); particles.dispose(); energy.dispose(); fuelOverlay.dispose(); renderer.dispose(); cylinder.dispose(); pelletGeometry.dispose(); tubeGeometry.dispose(); tipGeometry.dispose(); rodGeometry.dispose(); rodCapGeometry.dispose(); fuelMaterial.dispose(); pelletMaterial.dispose(); tipMaterial.dispose(); guideMaterial.dispose(); instrumentMaterial.dispose(); rodMaterial.dispose(); container.replaceChildren(); },
+        dispose() { cancelAnimationFrame(frame); resizeObserver.disconnect(); themeObserver.disconnect(); controls.dispose(); particles.dispose(); energy.dispose(); fuelOverlay.dispose(); fuelMaterial.dispose(); pelletMaterial.dispose(); tipMaterial.dispose(); guideMaterial.dispose(); instrumentMaterial.dispose(); rodMaterial.dispose(); environmentTarget.dispose(); renderer.dispose(); cylinder.dispose(); pelletGeometry.dispose(); tubeGeometry.dispose(); tipGeometry.dispose(); rodGeometry.dispose(); rodCapGeometry.dispose(); container.replaceChildren(); },
     };
 }
