@@ -8,6 +8,19 @@ use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
+    public function test_lab_uses_compact_columns_and_vuexy_collapsible_menu_labels(): void
+    {
+        $user = new User(['name' => 'Demo Kullanıcı', 'email' => 'user@demo.com']);
+        $user->id = 1;
+
+        $this->actingAs($user)->get('/simulation-lab')->assertOk()
+            ->assertSee('class="lab-workspace"', false)
+            ->assertSee('class="lab-parameters-column"', false)
+            ->assertSee('class="lab-results-column"', false)
+            ->assertSee('<div>Simülasyon Laboratuvarı</div>', false)
+            ->assertSee('<div>Model ve Veri</div>', false);
+    }
+
     public function test_login_uses_the_compact_mcai_form(): void
     {
         $this->get('/login')->assertOk()

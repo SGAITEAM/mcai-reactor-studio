@@ -6,13 +6,14 @@
  */
 
 'use strict';
+const mcaiPrimaryColor = '#0D9394';
 /* JS global variables
  !Please use the hex color code (#000) here. Don't use rgba(), hsl(), etc
 */
 window.config = { // TODO: Tema renkleri ayarlanacak
   // global color variables for charts except chartjs
   colors: {
-    primary: window.Helpers.getCssVar('danger'),
+    primary: mcaiPrimaryColor,
     secondary: window.Helpers.getCssVar('secondary'),
     success: window.Helpers.getCssVar('success'),
     info: window.Helpers.getCssVar('info'),
@@ -44,6 +45,16 @@ window.config = { // TODO: Tema renkleri ayarlanacak
 window.assetsPath = document.documentElement.getAttribute('data-assets-path');
 window.templateName = document.documentElement.getAttribute('data-template');
 
+// Adopt the new default for browsers that saved MCAI's previous pink accent.
+try {
+  const colorSetting = 'templateCustomizer-' + window.templateName + '--Color';
+  if (localStorage.getItem(colorSetting)?.toUpperCase() === '#EB3D63') {
+    localStorage.removeItem(colorSetting);
+  }
+} catch {
+  // The default also works when browser storage is unavailable.
+}
+
 /**
  * TemplateCustomizer
  * ! You must use(include) template-customizer.js to use TemplateCustomizer settings
@@ -58,7 +69,7 @@ window.templateName = document.documentElement.getAttribute('data-template');
 window.templateCustomizer = {
   displayCustomizer: false,
   lang: 'tr',
-  defaultPrimaryColor: '#EB3D63', // kendi tema rengi (opsiyonel)
+  defaultPrimaryColor: mcaiPrimaryColor,
   defaultTheme: 'light', // veya 'dark'
   defaultSkin: 0,
   defaultContentLayout: 'wide',
@@ -105,7 +116,7 @@ if (typeof TemplateCustomizer !== 'undefined') {
   window.templateCustomizer = new TemplateCustomizer({
     displayCustomizer: false,
     lang: localStorage.getItem('templateCustomizer-' + templateName + '--Lang') || 'en', // Set default language here
-    defaultPrimaryColor: '#EB3D63',
+    defaultPrimaryColor: mcaiPrimaryColor,
     // defaultSkin: 1,
     // defaultTheme: 'system',
     // defaultSemiDark: true,

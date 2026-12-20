@@ -1,0 +1,5 @@
+@media (min-width: 1200px) {
+    .layout-menu-collapsed:not(.layout-menu-hover, .layout-menu-offcanvas, .layout-menu-fixed-offcanvas) #layout-menu .app-brand-text {
+        visibility: hidden;
+    }
+}

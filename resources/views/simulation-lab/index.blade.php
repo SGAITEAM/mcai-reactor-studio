@@ -15,8 +15,8 @@
 
     <p class="text-body-secondary small mb-3">Başlangıç görünümü sentetik DEMO'dur. Tahmin Et ile OpenMC sonuçları üzerinde eğitilmiş vekil modelin ham çıktısı alınır; geometri, kappa-fission alanı ve temsili parçacıklar ayrı katmanlardır.</p>
 
-    <div class="row g-4 align-items-start">
-        <div class="col-12 col-xxl-3">
+    <div class="lab-workspace">
+        <div class="lab-parameters-column">
             <section class="card lab-parameter-card">
                 <div class="card-header"><h2 class="h5 mb-1">Model girdileri</h2><p class="text-body-secondary mb-0">Slider sınırları arayüz içindir; doğrulanmış model eğitim aralığı değildir.</p></div>
                 <div class="card-body lab-parameter-body">
@@ -33,7 +33,7 @@
             </section>
         </div>
 
-        <div class="col-12 col-xxl-9">
+        <div class="lab-results-column">
             <section class="card mb-4 lab-scene-card" id="lab-studio">
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div><h2 class="h5 mb-1">Reactor Studio</h2><p id="lab-view-description" class="text-body-secondary mb-0">17×17 BEAVRS referans yerleşimi · 264 yakıt, 24 kılavuz, 1 enstrümantasyon</p></div>

@@ -41,7 +41,7 @@
   <!-- Helpers & Config -->
   <script src="{{ asset('assets/vendor/js/helpers.js') }}"></script>
   <script src="{{ asset('assets/vendor/js/template-customizer.js') }}"></script>
-  <script src="{{ asset('assets/js/config.js') }}"></script>
+  <script src="{{ asset('assets/js/config.js') }}?v={{ filemtime(public_path('assets/js/config.js')) }}"></script>
 </head>
 
 <body>

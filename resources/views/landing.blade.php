@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr" dir="ltr" data-bs-theme="light">
+<html lang="tr" dir="ltr" data-bs-theme="light" data-assets-path="{{ asset('assets') }}/" data-template="vertical-menu-template-free">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,6 +13,9 @@
         .mcai-welcome h1 { letter-spacing: .08em; }
         .mcai-welcome p { line-height: 1.75; }
     </style>
+    <script src="{{ asset('assets/vendor/js/helpers.js') }}"></script>
+    <script src="{{ asset('assets/vendor/js/template-customizer.js') }}"></script>
+    <script src="{{ asset('assets/js/config.js') }}?v={{ filemtime(public_path('assets/js/config.js')) }}"></script>
 </head>
 <body>
     <main class="card mcai-welcome">

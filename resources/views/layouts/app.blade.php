@@ -45,6 +45,8 @@
     <link rel="stylesheet" href="{{ asset('assets/vendor/css/core.css') }}" />
     <link rel="stylesheet" href="{{ asset('assets/css/demo.css') }}" />
 
+    <link rel="stylesheet" href="{{ asset('css/mcai-layout.css') }}" />
+
     <!-- Gerekli olan sayfadan gelecek özel stiller için kapı-->
     @stack('vendor-styles')
   
@@ -53,7 +55,7 @@
   
     <!-- Template Config -->
     <script src="{{ asset('assets/vendor/js/template-customizer.js') }}"></script>
-    <script src="{{ asset('assets/js/config.js') }}"></script>
+    <script src="{{ asset('assets/js/config.js') }}?v={{ filemtime(public_path('assets/js/config.js')) }}"></script>
 </head>
 
 <body>
