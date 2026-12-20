@@ -1,73 +1,55 @@
 # MCAI inference API
 
-Laravel'den bağımsız, yalnızca yerel arayüzde çalıştırılması amaçlanan FastAPI adaptörü.
-Model hesabı `../inference-package/mcai_inference/Predictor` tarafından yapılır;
-modeller kopyalanmaz ve yeniden eğitilmez. Durum **PROVISIONAL_EXPLORATORY**:
-fiziksel kabul, belirsizlik ve geçerlilik alanı doğrulanmamıştır.
+Laravel'den bağımsız, yalnız loopback arayüzünde çalışan FastAPI adaptörü. Model hesabı kardeş dizindeki inference paketine aittir. Araştırma statüsü PROVISIONAL_EXPLORATORY olarak korunur.
 
-## Kurulum ve çalıştırma
+## Yerel Windows başlangıcı
 
-Python 3.11 ile proje kökünden (PowerShell):
+Proje kökünde mevcut Python 3.11 sanal ortamını kullanın.
 
-```powershell
-& 'C:\Users\abdul\AppData\Local\Programs\Python\Python311\python.exe' -m venv services/inference-api/.venv
-& services/inference-api/.venv/Scripts/python.exe -m pip install -r services/inference-api/requirements.txt
-Set-Location services/inference-api
-& .venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
-```
+~~~powershell
+& services/inference-api/.venv/Scripts/python.exe -m pip check
+& services/inference-api/deploy/initialize-local.ps1
+php artisan config:clear
+& services/inference-api/.venv/Scripts/python.exe services/inference-api/serve.py --settings services/inference-api/.runtime/service.json
+~~~
 
-Linux sunucuda proje kökünden:
+Hazırlık betiği erişimi kısıtlanmış .runtime dizininde anahtar üretir ve yerel Laravel .env dosyasına aynı anahtarı yazar. Anahtar ekrana basılmaz. Mevcut anahtar korunur. Korumalı servis 127.0.0.1:8002 adresini kullanır. Çalışmakta olan eski 8001 servisi otomatik durdurulmaz.
 
-```bash
-python3.11 -m venv services/inference-api/.venv
-services/inference-api/.venv/bin/python -m pip install -r services/inference-api/requirements.txt
-cd services/inference-api
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8001
-```
+Yeni Windows ortamını Python 3.11 ile oluşturduktan sonra doğrulanmış kurulum sürümleri korunabilir.
 
-Paket başka bir dizindeyse güvenilir mutlak yolu `MCAI_INFERENCE_PACKAGE_DIR`
-ortam değişkeninde verin. Joblib yalnızca güvenilir artefaktlardan yüklenmelidir.
-Uvicorn'u dış ağa bağlamayın; üretimde Laravel yalnızca özel/yerel ağ üzerinden
-erişmelidir. API CORS açmaz, Laravel kimlik doğrulamasını devralmaz ve henüz
-Laravel arayüzüne bağlı değildir.
+~~~powershell
+& services/inference-api/.venv/Scripts/python.exe -m pip install -r services/inference-api/requirements.lock.txt
+~~~
+
+Asıl requirements.txt ve inference paketi gereksinimleri değiştirilmedi. Linux üzerinde dondurulmuş ortamın kurulumu bu görevde yeniden test edilmedi.
 
 ## HTTP sözleşmesi
 
-- `GET /health`: model hazırsa `200`, yüklenemezse `503`.
-- `GET /api/v1/model-info`: manifestteki özellik sırası, yöntem, alan şekli,
-  doğrulama durumu ve kalibrasyon verileri. Geçerli giriş aralıkları bilinmiyor.
-- `POST /api/v1/predict`: tek senaryo; eksik, fazla, boolean, metin ve sonlu
-  olmayan sayılar `422` döndürür. Model yükleme hatası `503`, inference hatası
-  `500` döndürür. İç hata ayrıntıları istemciye verilmez.
+Tüm endpoint'ler Authorization Bearer anahtarı gerektirir.
 
-Paket README'sindeki kayıtlı ilk senaryodan örnek istek:
+- GET /health model hazırsa 200, model yoksa 503 döndürür.
+- GET /api/v1/model-info özellik sırası, model sürümü ve araştırma durumunu döndürür.
+- POST /api/v1/predict, scenario nesnesindeki tam sekiz sayısal girdiyi kabul eder.
 
-```json
-{
-  "scenario": {
-    "u235_enrichment_wt_percent": 1.6,
-    "fuel_temperature_K": 566.483,
-    "moderator_temperature_K": 566.483,
-    "coolant_pressure_MPa": 15.51320325,
-    "elemental_boron_ppm": 975.0,
-    "pin_pitch_cm": 1.25984,
-    "pellet_radius_cm": 0.39218,
-    "insertion_percent": 50.0
-  }
-}
-```
+Eksik veya yanlış anahtar 401, sunucu anahtarı yapılandırılmamışsa 503, geçersiz girdi 422, inference hatası 500 döndürür. Dokümantasyon ve artefakt indirme endpoint'leri kapalıdır.
 
-Yanıt `keff`, ham `raw_normalized_kappa_fission_zyx` (20×17×17, `[z,y,x]`),
-paket sürümü ve durumu içerir. Alan kırpılmaz, maskelenmez veya yeniden
-normalize edilmez; negatif voxel olabilir. Referans maskeleri yalnızca kayıtlı
-512 senaryoya aittir. Kalibrasyon MAE/L2 değerleri tek tahmin belirsizliği değildir.
+Örnek senaryo inference-package/README.md içinde kayıtlı ilk veri satırıdır. Tahmin, keff ve ham raw_normalized_kappa_fission_zyx alanını döndürür. Şekil [20,17,17], eksen sırası [z,y,x]. Ham negatif değerler korunur. Belirsizlik, güven alanı ve fiziksel kabul hesaplanmaz. Kayıtlı yakıt maskeleri yeni senaryolara uygulanmaz.
+
+## Kimlik bilgileri
+
+serve.py özel ayar dosyasından MCAI_INFERENCE_API_KEY ortam değişkenini hazırlar. Alternatif olarak elle Uvicorn başlatırken bu değişkeni güvenli biçimde sağlamak gerekir. Paket konumu MCAI_INFERENCE_PACKAGE_DIR ile değiştirilebilir.
+
+Modeller başlangıçta bir kez yüklenir. Hash kontrolü atlanmaz. Joblib dosyalarını yalnız güvenilir kaynaktan alın. API'yi 0.0.0.0 üzerinde başlatmayın. Tünel önünde Cloudflare Access servis kimliği ve API içinde ayrı Bearer anahtarı kullanılır.
 
 ## Test
 
-```powershell
+~~~powershell
 & services/inference-api/.venv/Scripts/python.exe -m pytest services/inference-api/tests -q
-```
+& services/inference-api/.venv/Scripts/python.exe services/inference-api/tests/live_roundtrip.py
+~~~
 
-Bu testler API sözleşmesini ve kopyalanmış gerçek artefaktlarla örnek tahmini
-denetler. Araştırma dizinindeki 25 kalibrasyon senaryosuyla özgün modellerin
-sayısal karşılaştırmasını yeniden çalıştırmaz.
+İkinci komut korumalı yerel servisin çalışmasını gerektirir. Gerçek HTTP çıktısını doğrudan Predictor çıktısıyla karşılaştırır. Özgün araştırma dizinindeki 25 kalibrasyon senaryosunun yeniden karşılaştırılması ayrı bir işlemdir.
+
+## Yayın ve operasyon
+
+[Turhost, Cloudflare Tunnel, Windows açılış görevleri ve geri alma yönergesi](../../docs/deployment-academic-review.md)

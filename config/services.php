@@ -3,6 +3,9 @@
 return [
     'mcai_inference' => [
         'url' => env('MCAI_INFERENCE_URL', 'http://127.0.0.1:8001'),
+        'api_key' => env('MCAI_INFERENCE_API_KEY'),
+        'access_client_id' => env('MCAI_CF_ACCESS_CLIENT_ID'),
+        'access_client_secret' => env('MCAI_CF_ACCESS_CLIENT_SECRET'),
     ],
 
     /*

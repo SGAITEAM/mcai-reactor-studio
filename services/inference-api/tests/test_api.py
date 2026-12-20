@@ -8,6 +8,14 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import main
 
+TEST_KEY = 'test-only-inference-service-key-32-characters'
+AUTH_HEADERS = {'Authorization': f'Bearer {TEST_KEY}'}
+
+
+@pytest.fixture(autouse=True)
+def service_key(monkeypatch):
+    monkeypatch.setenv('MCAI_INFERENCE_API_KEY', TEST_KEY)
+
 
 SAMPLE = {
     "u235_enrichment_wt_percent": 1.6,
@@ -23,7 +31,7 @@ SAMPLE = {
 
 @pytest.fixture
 def client():
-    with TestClient(main.app) as test_client:
+    with TestClient(main.app, headers=AUTH_HEADERS) as test_client:
         yield test_client
 
 
@@ -61,7 +69,7 @@ def test_unavailable_model(monkeypatch):
         raise ValueError("missing trusted model")
 
     monkeypatch.setattr(main, "load_package", fail)
-    with TestClient(main.app) as client:
+    with TestClient(main.app, headers=AUTH_HEADERS) as client:
         assert client.get("/health").status_code == 503
         assert client.get("/api/v1/model-info").status_code == 503
         assert client.post("/api/v1/predict", json={"scenario": SAMPLE}).status_code == 503
@@ -76,8 +84,31 @@ def test_load_once(monkeypatch):
         return original()
 
     monkeypatch.setattr(main, "load_package", counted)
-    with TestClient(main.app) as client:
+    with TestClient(main.app, headers=AUTH_HEADERS) as client:
         client.get("/health")
         client.post("/api/v1/predict", json={"scenario": SAMPLE})
         client.post("/api/v1/predict", json={"scenario": SAMPLE})
     assert len(calls) == 1
+
+
+def test_authentication_and_private_routes(client, monkeypatch):
+    for path in ['/health', '/api/v1/model-info', '/api/v1/predict']:
+        request = client.build_request('POST' if path.endswith('predict') else 'GET', path)
+        request.headers.pop('Authorization', None)
+        assert client.send(request).status_code == 401
+    assert client.get('/health', headers={'Authorization': 'Bearer incorrect'}).status_code == 401
+    assert client.get('/docs').status_code == 404
+    assert client.get('/openapi.json').status_code == 404
+    assert client.get('/models/selected_k.joblib').status_code == 404
+    monkeypatch.delenv('MCAI_INFERENCE_API_KEY')
+    assert client.get('/health').status_code == 503
+
+
+def test_api_matches_frozen_predictor_without_field_changes(client):
+    import numpy as np
+
+    direct = main.app.state.predictor.predict(SAMPLE)
+    body = client.post('/api/v1/predict', json={'scenario': SAMPLE}).json()
+    assert body['keff'] == float(direct['keff'][0])
+    np.testing.assert_array_equal(body['raw_normalized_kappa_fission_zyx'],
+                                  direct['raw_normalized_kappa_fission_zyx'][0])

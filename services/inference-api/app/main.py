@@ -8,13 +8,27 @@ import logging
 import os
 from pathlib import Path
 import sys
+import secrets
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .schemas import PredictRequest, PredictResponse
 
 LOGGER = logging.getLogger(__name__)
 DEFAULT_PACKAGE = Path(__file__).resolve().parents[2] / "inference-package"
+bearer = HTTPBearer(auto_error=False)
+
+
+def require_service_key(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+    expected = os.environ.get("MCAI_INFERENCE_API_KEY", "")
+    if len(expected) < 32:
+        raise HTTPException(status_code=503, detail={"code": "SERVICE_NOT_CONFIGURED"})
+    if credentials is None or not secrets.compare_digest(
+        credentials.credentials.encode("utf-8"), expected.encode("utf-8")
+    ):
+        raise HTTPException(status_code=401, detail={"code": "UNAUTHORIZED"},
+                            headers={"WWW-Authenticate": "Bearer"})
 
 
 @lru_cache(maxsize=1)
@@ -46,13 +60,15 @@ async def lifespan(app: FastAPI):
         app.state.predictor, app.state.manifest = load_package()
     except Exception as exc:
         app.state.load_error = type(exc).__name__
-        LOGGER.exception("Inference package failed to load")
+        LOGGER.error("Inference package failed to load (%s)", type(exc).__name__)
     yield
     app.state.predictor = None
     app.state.manifest = None
 
 
-app = FastAPI(title="MCAI Inference API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="MCAI Inference API", version="0.1.0", lifespan=lifespan,
+              dependencies=[Depends(require_service_key)],
+              docs_url=None, redoc_url=None, openapi_url=None)
 
 
 def ready():
@@ -108,6 +124,6 @@ def predict(request: PredictRequest):
             package_version=manifest["package_version"],
             status=result["status"],
         )
-    except Exception:
-        LOGGER.exception("Inference failed")
+    except Exception as exc:
+        LOGGER.error("Inference failed (%s)", type(exc).__name__)
         raise HTTPException(status_code=500, detail={"code": "INFERENCE_FAILED", "message": "Prediction failed"})

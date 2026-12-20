@@ -11,6 +11,7 @@ class SimulationPredictionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['services.mcai_inference.api_key' => 'test-only-inference-service-key-32-characters']);
         $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class);
     }
 
@@ -91,5 +92,46 @@ class SimulationPredictionTest extends TestCase
         Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('private endpoint'));
         $this->postJson(route('simulation-lab.predict'), ['scenario' => $this->scenario()])
             ->assertStatus(503)->assertDontSee('private endpoint');
+    }
+
+    public function test_remote_service_receives_server_only_credentials(): void
+    {
+        $this->signedIn();
+        config([
+            'services.mcai_inference.url' => 'https://inference.example.test',
+            'services.mcai_inference.access_client_id' => 'test-access-id',
+            'services.mcai_inference.access_client_secret' => 'test-access-secret',
+        ]);
+        Http::fake(['inference.example.test/*' => Http::response([], 503)]);
+        $this->postJson(route('simulation-lab.predict'), ['scenario' => $this->scenario()])
+            ->assertStatus(503)->assertDontSee('test-access-secret')
+            ->assertDontSee('test-only-inference-service-key');
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization',
+            'Bearer test-only-inference-service-key-32-characters')
+            && $request->hasHeader('CF-Access-Client-Id', 'test-access-id')
+            && $request->hasHeader('CF-Access-Client-Secret', 'test-access-secret'));
+    }
+
+    public function test_missing_key_or_insecure_remote_url_fails_without_sending(): void
+    {
+        $this->signedIn();
+        Http::fake();
+        config(['services.mcai_inference.api_key' => '']);
+        $this->postJson(route('simulation-lab.predict'), ['scenario' => $this->scenario()])->assertStatus(503);
+        config(['services.mcai_inference.api_key' => str_repeat('x', 32),
+            'services.mcai_inference.url' => 'http://inference.example.test']);
+        $this->postJson(route('simulation-lab.predict'), ['scenario' => $this->scenario()])->assertStatus(503);
+        Http::assertNothingSent();
+    }
+
+    public function test_upstream_access_errors_are_sanitized(): void
+    {
+        $this->signedIn();
+        Http::fakeSequence()->push('private-access-page', 302, ['Location' => 'https://other.example.test'])
+            ->push('private-access-page', 401)->push('private-access-page', 403);
+        foreach ([302, 401, 403] as $status) {
+            $this->postJson(route('simulation-lab.predict'), ['scenario' => $this->scenario()])
+                ->assertStatus(503)->assertDontSee('private-access-page');
+        }
     }
 }

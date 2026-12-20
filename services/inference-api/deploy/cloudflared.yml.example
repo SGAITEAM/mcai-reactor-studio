@@ -1,0 +1,10 @@
+# Replace UUID, hostname and absolute paths. Keep the actual file in .runtime/.
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: C:/laragon/www/mcai/services/inference-api/.runtime/REPLACE_WITH_TUNNEL_UUID.json
+loglevel: warn
+logfile: C:/laragon/www/mcai/services/inference-api/.runtime/tunnel.log
+ingress:
+  - hostname: inference.example.com
+    path: ^/(health|api/v1/model-info|api/v1/predict)$
+    service: http://127.0.0.1:8002
+  - service: http_status:404

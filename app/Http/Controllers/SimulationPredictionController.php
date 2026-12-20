@@ -35,15 +35,38 @@ class SimulationPredictionController extends Controller
         }
         $scenario = array_replace(array_fill_keys(self::FEATURES, null), $scenario);
 
+        $url = rtrim((string) config('services.mcai_inference.url'), '/');
+        $key = (string) config('services.mcai_inference.api_key');
+        $accessId = (string) config('services.mcai_inference.access_client_id');
+        $accessSecret = (string) config('services.mcai_inference.access_client_secret');
+        $host = parse_url($url, PHP_URL_HOST);
+        $scheme = parse_url($url, PHP_URL_SCHEME);
+        $local = in_array($host, ['127.0.0.1', 'localhost', '[::1]'], true);
+        if (strlen($key) < 32 || ! $host || parse_url($url, PHP_URL_USER) !== null ||
+            parse_url($url, PHP_URL_PASS) !== null ||
+            parse_url($url, PHP_URL_QUERY) !== null || parse_url($url, PHP_URL_FRAGMENT) !== null ||
+            ! in_array($scheme, ['http', 'https'], true) ||
+            (! $local && ($scheme !== 'https' || $accessId === '' || $accessSecret === ''))) {
+            return response()->json(['message' => 'Tahmin servisi bağlantı ayarları eksik.'], 503);
+        }
+        $headers = [];
+        if ($accessId !== '' && $accessSecret !== '') {
+            $headers = ['CF-Access-Client-Id' => $accessId, 'CF-Access-Client-Secret' => $accessSecret];
+        }
+
         try {
-            $response = Http::acceptJson()->timeout(25)->connectTimeout(3)
-                ->post(rtrim(config('services.mcai_inference.url'), '/').'/api/v1/predict', ['scenario' => $scenario]);
+            $response = Http::acceptJson()->withToken($key)->withHeaders($headers)
+                ->withoutRedirecting()->timeout(25)->connectTimeout(3)
+                ->post($url.'/api/v1/predict', ['scenario' => $scenario]);
         } catch (ConnectionException $exception) {
             return response()->json(['message' => 'Tahmin servisine ulaşılamıyor.'], 503);
         }
 
         if ($response->status() === 422) return response()->json(['message' => 'Model servisi girdileri reddetti.', 'errors' => ['scenario' => ['Girdileri kontrol edin.']]], 422);
         if ($response->status() === 503) return response()->json(['message' => 'Model servisi henüz hazır değil.'], 503);
+        if (in_array($response->status(), [301, 302, 303, 307, 308, 401, 403], true)) {
+            return response()->json(['message' => 'Tahmin servisi yetkilendirme bağlantısı kullanılamıyor.'], 503);
+        }
         if (! $response->successful()) {
             Log::warning('MCAI inference service error', ['status' => $response->status()]);
             return response()->json(['message' => 'Tahmin servisi hata verdi.'], 502);
