@@ -1,101 +1,70 @@
 @extends('layouts.authLayout')
 
-@section('title', __('Login'))
+@section('title', 'Giriş Yap')
+@section('brand', 'MCAI')
+@section('compact-auth', 'true')
+@section('auth-wrapper', 'authentication-basic container-p-y px-4 mcai-auth')
+
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/mcai-auth.css') }}">
+@endpush
 
 @section('content')
-<div class="authentication-wrapper authentication-cover">
-  <div class="authentication-inner row m-0">
+<main class="authentication-inner" aria-labelledby="login-heading">
+    <div class="card">
+        <div class="card-body p-5 p-sm-6">
+            <a href="{{ url('/') }}" class="h3 fw-bold text-primary d-inline-block mb-2 text-decoration-none" aria-label="MCAI ana sayfa">MCAI</a>
+            <p class="text-body-secondary small mb-5">Nükleer Simülasyon Araştırma Platformu</p>
 
-    <!-- Left Side Illustration -->
-    <div class="d-none d-xl-flex col-xl-8 p-0">
-      <div class="auth-cover-bg auth-cover-bg-color d-flex justify-content-center align-items-center">
-        <img src="{{ asset('assets/img/illustrations/auth-login-illustration-light.png') }}" alt="auth-login-cover" class="img-fluid my-5 auth-illustration" />
-        <img src="{{ asset('assets/img/illustrations/bg-shape-image-light.png') }}" alt="bg-shape" class="platform-bg" />
-      </div>
-    </div>
+            <h1 id="login-heading" class="h4 mb-2">Araştırma platformuna giriş</h1>
+            <p class="text-body-secondary mb-5">Çalışma alanına hesabınızla erişin.</p>
 
-    <!-- Login Form -->
-    <div class="d-flex col-12 col-xl-4 align-items-center auth-bg px-5">
-      <div class="w-px-400 mx-auto">
+            @if (session('status'))
+                <div class="alert alert-success" role="status">{{ session('status') }}</div>
+            @endif
 
-        <!-- Logo -->
-        <div class="app-brand mb-4 text-center">
-          <a href="{{ url('/') }}" class="app-brand-link gap-2 text-center">
-            <span class="app-brand-logo demo ">
-              <img src="{{ asset('assets/img/app-logo.png') }}" alt="Logo" height="64" width="64">
-            </span>
-            <h1 class="mb-0 display-5">MenuMood</h1>
-          </a>
+            <form method="POST" action="{{ route('login') }}">
+                @csrf
+                <div class="mb-4">
+                    <label for="email" class="form-label">E-posta adresi</label>
+                    <input type="email" name="email" id="email"
+                        class="form-control @error('email') is-invalid @enderror"
+                        value="{{ old('email') }}" autocomplete="username" required autofocus
+                        @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
+                    @error('email')
+                        <div id="email-error" class="invalid-feedback" role="alert">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="mb-4">
+                    <label for="password" class="form-label">Şifre</label>
+                    <input type="password" name="password" id="password"
+                        class="form-control @error('password') is-invalid @enderror"
+                        autocomplete="current-password" required
+                        @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
+                    @error('password')
+                        <div id="password-error" class="invalid-feedback" role="alert">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-5">
+                    <div class="form-check mb-0">
+                        <input type="checkbox" name="remember" id="remember" class="form-check-input" @checked(old('remember'))>
+                        <label for="remember" class="form-check-label">Beni hatırla</label>
+                    </div>
+                    @if (Route::has('password.request'))
+                        <a href="{{ route('password.request') }}" class="small">Şifremi unuttum</a>
+                    @endif
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">Giriş Yap</button>
+            </form>
+
+            @if (Route::has('register'))
+                <p class="text-center small mt-4 mb-0"><a href="{{ route('register') }}">Hesap oluştur</a></p>
+            @endif
         </div>
-
-        <!-- Headings -->
-        <h4 class="mb-2"></h4>
-        <p class="mb-4"> {{ __('welcome') }}</p>
-
-        <!-- Login Form Start -->
-        <form method="POST" action="{{ route('login') }}">
-          @csrf
-
-          <!-- Email -->
-          <div class="mb-3">
-            <label for="email" class="form-label">{{ __('Email Address') }}</label>
-            <input type="email" name="email" id="email" class="form-control form-control-lg @error('email') is-invalid @enderror" value="{{ old('email') }}" required autofocus />
-            @error('email')
-              <small class="text-danger">{{ $message }}</small>
-            @enderror
-          </div>
-
-          <!-- Password -->
-          <div class="mb-3 form-password-toggle">
-            <div class="d-flex justify-content-between">
-              <label class="form-label" for="password">{{ __('Password') }}</label>
-              @if (Route::has('password.request'))
-                <a href="{{ route('password.request') }}">
-                  <small>{{ __('Forgot Your Password?') }}</small>
-                </a>
-              @endif
-            </div>
-            <div class="input-group input-group-merge">
-              <input type="password" id="password" name="password"
-                class="form-control form-control-lg @error('password') is-invalid @enderror" required />
-              <span class="input-group-text cursor-pointer"><i class="ti tabler-eye-off"></i></span>
-            </div>
-            @error('password')
-              <small class="text-danger">{{ $message }}</small>
-            @enderror
-          </div>
-
-          <!-- Remember Me -->
-          <div class="mb-3">
-            <div class="form-check">
-              <input class="form-check-input" type="checkbox" id="remember" name="remember" {{ old('remember') ? 'checked' : '' }}>
-              <label class="form-check-label" for="remember"> {{ __('Remember Me') }} </label>
-            </div>
-          </div>
-
-          <!-- Sign In -->
-          <div class="mb-3">
-            <button type="submit" class="btn btn-primary d-grid w-100">{{ __('Login') }}</button>
-          </div>
-        </form>
-
-        <!-- Register -->
-        <p class="text-center">
-          <span></span>
-          <a href="{{ route('register') }}">
-            <span>{{ __('Register') }}</span>
-          </a>
-        </p>
-
-        <!-- Or separator -->
-        {{-- <div class="divider my-4">
-          <div class="divider-text">or</div>
-        </div> --}}
-
-
-      </div>
     </div>
-
-  </div>
-</div>
+    <p class="text-center text-body-secondary small mt-4 mb-0">Sabiha Gökçen MTAL · TÜBİTAK 2204-A</p>
+</main>
 @endsection

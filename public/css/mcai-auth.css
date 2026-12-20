@@ -1,0 +1,21 @@
+.mcai-auth {
+    min-block-size: 100svh;
+}
+
+.mcai-auth.authentication-basic .authentication-inner::before,
+.mcai-auth.authentication-basic .authentication-inner::after {
+    content: none;
+}
+
+.mcai-auth .card {
+    border: 1px solid var(--bs-border-color);
+    box-shadow: 0 .25rem 1.5rem rgba(34, 48, 62, .05);
+}
+
+.mcai-auth .form-control {
+    min-block-size: 2.75rem;
+}
+
+.mcai-auth .btn {
+    min-block-size: 2.75rem;
+}

@@ -7,7 +7,7 @@
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
 
-  <title>@yield('title', 'Login') - MenuMood</title>
+  <title>@yield('title', 'Login') - @yield('brand', 'MenuMood')</title>
   <meta name="description" content="" />
   <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -36,6 +36,7 @@
 
   <!-- Page CSS -->
   <link rel="stylesheet" href="{{ asset('assets/vendor/css/pages/page-auth.css') }}" />
+  @stack('styles')
 
   <!-- Helpers & Config -->
   <script src="{{ asset('assets/vendor/js/helpers.js') }}"></script>
@@ -44,7 +45,8 @@
 </head>
 
 <body>
-  <div class="authentication-wrapper authentication-cover">
+  <div class="authentication-wrapper @yield('auth-wrapper', 'authentication-cover')">
+    @unless (View::hasSection('compact-auth'))
     <!-- Logo -->
     <a href="/login" class="app-brand auth-cover-brand">
         <span class="app-brand-logo demo">
@@ -55,6 +57,7 @@
         <span class="app-brand-text demo text-heading">MenuMood</span>
       </a>
     <!-- /Logo -->
+    @endunless
 
     @yield('content')
   </div>
