@@ -26,7 +26,7 @@ def main():
     if len(key) < 32 or not re.fullmatch(r'[A-Za-z0-9_-]+', key):
         raise SystemExit('Configured key must contain at least 32 URL-safe characters.')
     settings.update(api_key=key, package_dir=str(service.parent / 'inference-package'))
-    settings.setdefault('port', 8002)
+    settings.setdefault('port', 8001)
     settings_path.write_text(json.dumps(settings, indent=2), encoding='utf-8')
     line = 'MCAI_INFERENCE_API_KEY=' + key
     updated = re.sub(r'^MCAI_INFERENCE_API_KEY=.*$', line, text, flags=re.MULTILINE) if match else text.rstrip() + '\n' + line + '\n'

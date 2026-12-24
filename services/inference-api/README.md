@@ -13,7 +13,7 @@ php artisan config:clear
 & services/inference-api/.venv/Scripts/python.exe services/inference-api/serve.py --settings services/inference-api/.runtime/service.json
 ~~~
 
-Hazırlık betiği erişimi kısıtlanmış .runtime dizininde anahtar üretir ve yerel Laravel .env dosyasına aynı anahtarı yazar. Anahtar ekrana basılmaz. Mevcut anahtar korunur. Korumalı servis 127.0.0.1:8002 adresini kullanır. Çalışmakta olan eski 8001 servisi otomatik durdurulmaz.
+Hazırlık betiği erişimi kısıtlanmış .runtime dizininde anahtar üretir ve yerel Laravel .env dosyasına aynı anahtarı yazar. Anahtar ekrana basılmaz. Mevcut anahtar korunur. Korumalı servis 127.0.0.1:8001 adresini kullanır.
 
 Yeni Windows ortamını Python 3.11 ile oluşturduktan sonra doğrulanmış kurulum sürümleri korunabilir.
 

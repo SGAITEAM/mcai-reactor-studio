@@ -19,7 +19,7 @@ def main():
     os.environ['MCAI_INFERENCE_API_KEY'] = key
     if settings.get('package_dir'):
         os.environ['MCAI_INFERENCE_PACKAGE_DIR'] = settings['package_dir']
-    port = settings.get('port', 8002)
+    port = settings.get('port', 8001)
     if not isinstance(port, int) or not 1024 <= port <= 65535:
         raise SystemExit('Invalid local service port.')
     runtime = settings_path.parent

@@ -29,7 +29,7 @@ def test_prepare_is_idempotent_and_preserves_other_settings(tmp_path, monkeypatc
     assert dotenv.read_text() == first
     assert first.count('MCAI_INFERENCE_API_KEY=') == 1
     assert '\nAPP_LOCALE=tr\n' in first
-    assert 'MCAI_INFERENCE_URL=http://127.0.0.1:8002\n' in first
+    assert 'MCAI_INFERENCE_URL=http://127.0.0.1:8001\n' in first
     assert key not in capsys.readouterr().out
 
 

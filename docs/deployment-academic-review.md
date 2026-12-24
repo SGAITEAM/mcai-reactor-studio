@@ -2,7 +2,7 @@
 
 ## Durum ve mimari
 
-Laravel, Turhost üzerindeki ayrı bir alt alan adında çalışır. Tarayıcı yalnız Laravel'in oturum ve CSRF korumalı `/simulation-lab/predict` adresini çağırır. Laravel, Cloudflare Access servis kimliği ve ayrıca Bearer anahtarıyla sabit tünel adresine bağlanır. Tünel Windows üzerindeki `127.0.0.1:8002` servisine ulaşır. Modemde port yönlendirme gerekmez.
+Laravel, Turhost üzerindeki ayrı bir alt alan adında çalışır. Tarayıcı yalnız Laravel'in oturum ve CSRF korumalı `/simulation-lab/predict` adresini çağırır. Laravel, Cloudflare Access servis kimliği ve ayrıca Bearer anahtarıyla sabit tünel adresine bağlanır. Tünel Windows üzerindeki `127.0.0.1:8001` servisine ulaşır. Modemde port yönlendirme gerekmez.
 
 Bu çalışma sırasında Turhost ve Cloudflare hesaplarına giriş yapılmadı. DNS, Access politikası, dış HTTPS testi ve açılış görevleri henüz etkinleştirilmedi. Yerel test sonuçları aşağıdaki ayrı bölümde bulunur.
 
@@ -30,7 +30,7 @@ php artisan config:clear
 
 Hazırlık betiği `.runtime` erişimini mevcut Windows kullanıcısı, SYSTEM ve Administrators ile sınırlar. Rastgele anahtar üretir, Laravel `.env` dosyasına ve özel `service.json` dosyasına aynı anahtarı yazar. Anahtarı konsola yazmaz. Tekrar çalıştırıldığında mevcut anahtarı korur. Farklı iki mevcut anahtar bulursa durur.
 
-8001 portunda önceden çalışan servis görüldüğü için yeni korumalı servis 8002 portuna ayrıldı. Eski sürece müdahale edilmedi. Tünel yalnız 8002'ye yönlendirilmelidir. Yeni servis yalnız loopback'e bağlanır. FastAPI dokümantasyonu ve model dosyaları HTTP üzerinden sunulmaz. Anahtar eksikse 503, eksik veya yanlış kimlik bilgisiyle istek yapılırsa 401 döner.
+Korumalı servis `127.0.0.1:8001` adresini kullanır. Laravel aynı yerel adrese bağlanır. Servis Bearer anahtarıyla kimlik doğrular.
 
 Yeni bilgisayarda önce Python 3.11 ortamını oluşturup dondurulmuş sürümleri yükleyin.
 
@@ -166,7 +166,7 @@ php artisan test --filter='ExampleTest|SimulationPredictionTest|ModelDataTest'
 
 Önce yalnız `MCAI-Tunnel` görevini durdurun, ardından `MCAI-Inference` görevini durdurun. Gerekiyorsa bu iki görevi Task Scheduler üzerinden kaldırın. Yalnız MCAI API alt alanının DNS kaydını kaldırın, Access servis token'ını iptal edin. Ana sitenin DNS ve hosting ayarlarına dokunmayın.
 
-Turhost'ta önceki MCAI sürümü ve ona ait `.env` yedeğini geri yükleyin. APP_KEY ve veritabanını koruyun. `php artisan config:clear`, `php artisan route:clear`, `php artisan view:clear` çalıştırıp yeniden önbellekleyin. API bağlantısını kapatmak için `MCAI_INFERENCE_API_KEY` boş bırakılırsa tahminler 503'e düşer. Kimlik doğrulamayı kapatıp tüneli açık bırakmayın. Yerel geliştirmede korumalı servis 8002 portundan kullanılabilir.
+Turhost'ta önceki MCAI sürümü ve ona ait `.env` yedeğini geri yükleyin. APP_KEY ve veritabanını koruyun. `php artisan config:clear`, `php artisan route:clear`, `php artisan view:clear` çalıştırıp yeniden önbellekleyin. API bağlantısını kapatmak için `MCAI_INFERENCE_API_KEY` boş bırakılırsa tahminler 503'e düşer. Kimlik doğrulamayı kapatıp tüneli açık bırakmayın. Yerel geliştirmede korumalı servis 8001 portundan kullanılabilir.
 
 ## Resmî başvuru kaynakları
 

@@ -6,5 +6,5 @@ logfile: C:/laragon/www/mcai/services/inference-api/.runtime/tunnel.log
 ingress:
   - hostname: inference.example.com
     path: ^/(health|api/v1/model-info|api/v1/predict)$
-    service: http://127.0.0.1:8002
+    service: http://127.0.0.1:8001
   - service: http_status:404
