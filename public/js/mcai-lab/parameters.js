@@ -20,7 +20,29 @@ export function validateConfiguration(parameter) {
         && parameter.initial >= parameter.min && parameter.initial <= parameter.max;
 }
 
-export function mountParameters(container, form, status) {
+export function parametersForBounds(bounds = null) {
+    if (!bounds) return parameters;
+    return parameters.map(parameter => {
+        const diameter = parameter.key === 'pellet_diameter_cm';
+        const bound = bounds[diameter ? 'pellet_radius_cm' : parameter.key];
+        if (!bound || !Number.isFinite(bound.lower) || !Number.isFinite(bound.upper) || bound.lower >= bound.upper)
+            throw new RangeError('Model kapsamı verisi geçersiz.');
+        const min = bound.lower * (diameter ? 2 : 1);
+        const max = bound.upper * (diameter ? 2 : 1);
+        const initial = (min + max) / 2;
+        if (parameter.inputOnly) return { ...parameter, initial, detail: `Gözlenen kapsam: ${min}–${max} ${parameter.unit}; fiziksel geçerlilik sınırı değildir.` };
+        return { ...parameter, min, max, initial };
+    });
+}
+
+export function outsideObservedBounds(scenario, bounds) {
+    if (!bounds) return [];
+    return Object.entries(bounds).filter(([key, b]) =>
+        Number.isFinite(scenario[key]) && (scenario[key] < b.lower || scenario[key] > b.upper)
+    ).map(([key]) => key);
+}
+
+export function mountParameters(container, form, status, bounds = null) {
     const controls = new Map();
     for (const group of ['Yakıt', 'Moderatör', 'Geometri']) {
         const section = document.createElement('details');
@@ -34,7 +56,7 @@ export function mountParameters(container, form, status) {
         section.append(summary, body);
         container.append(section);
 
-        for (const parameter of parameters.filter(item => item.group === group)) {
+        for (const parameter of parametersForBounds(bounds).filter(item => item.group === group)) {
             const wrapper = document.createElement('div');
             wrapper.className = 'lab-parameter py-2 border-top';
             const label = document.createElement('label');
@@ -92,7 +114,9 @@ export function buildScenario(controls, insertion) {
         if (!control || (parameter.inputOnly && !control.value.trim())) throw new Error(`${parameter.label}: değer gerekli.`);
         const value = Number(control.value);
         if (!Number.isFinite(value) || (parameter.inputOnly && value <= 0) || (parameter.inputOnly && !control.checkValidity())) throw new Error(`${parameter.label}: geçerli bir sayı girin.`);
-        if (!parameter.inputOnly && (value < parameter.min || value > parameter.max)) throw new Error(`${parameter.label}: arayüz sınırları dışında.`);
+        const min = control.min === undefined || control.min === '' ? parameter.min : Number(control.min);
+        const max = control.max === undefined || control.max === '' ? parameter.max : Number(control.max);
+        if (!parameter.inputOnly && (value < min || value > max)) throw new Error(`${parameter.label}: arayüz sınırları dışında.`);
         if (parameter.key === 'pellet_diameter_cm') scenario.pellet_radius_cm = value / 2;
         else scenario[parameter.key] = value;
     }

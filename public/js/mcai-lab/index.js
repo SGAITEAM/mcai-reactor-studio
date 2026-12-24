@@ -15,7 +15,8 @@ if (root) {
     let rawField = null;
     let activeField = demoField;
     const sourceSelect = document.getElementById('lab-field-source');
-    const parameterSliders = mountParameters(document.getElementById('lab-parameters'), document.getElementById('lab-form'), document.getElementById('lab-form-status'));
+    const researchBounds = root.dataset.researchBounds ? JSON.parse(root.dataset.researchBounds) : null;
+    const parameterSliders = mountParameters(document.getElementById('lab-parameters'), document.getElementById('lab-form'), document.getElementById('lab-form-status'), researchBounds);
     const geometryParameters = () => ({
         pinPitch: Number(parameterSliders.get('pin_pitch_cm').value),
         pelletDiameter: Number(parameterSliders.get('pellet_diameter_cm').value),

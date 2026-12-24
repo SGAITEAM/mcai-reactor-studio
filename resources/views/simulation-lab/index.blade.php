@@ -3,7 +3,8 @@
 @section('title', 'Simülasyon Laboratuvarı | MCAI')
 
 @section('content')
-<div id="simulation-lab" data-source="synthetic-demo" data-predict-url="{{ route('simulation-lab.predict') }}">
+@php($v2 = $model['research_v2'] ?? null)
+<div id="simulation-lab" data-source="synthetic-demo" data-predict-url="{{ route('simulation-lab.predict') }}" data-research-bounds="{{ $v2 ? json_encode($model['pilot_bounds']) : '' }}">
     <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
         <div>
             <p class="fw-semibold text-primary mb-1">MCAI / ÇALIŞMA ALANI</p>
@@ -18,7 +19,7 @@
     <div class="lab-workspace">
         <div class="lab-parameters-column">
             <section class="card lab-parameter-card">
-                <div class="card-header"><h2 class="h5 mb-1">Model girdileri</h2><p class="text-body-secondary mb-0">Slider sınırları arayüz içindir; doğrulanmış model eğitim aralığı değildir.</p></div>
+                <div class="card-header"><h2 class="h5 mb-1">Model girdileri</h2><p class="text-body-secondary mb-0">{{ $v2 ? 'Slider sınırları, gözlenen geliştirme kapsamıdır; fiziksel geçerlilik garantisi değildir.' : 'Slider sınırları arayüz içindir; doğrulanmış model eğitim aralığı değildir.' }}</p></div>
                 <div class="card-body lab-parameter-body">
                     <details class="lab-rod-control lab-parameter-group border rounded mb-2" open><summary class="fw-semibold px-3 py-2">Kontrol çubukları</summary><div class="px-3 pb-2"><div class="small text-body-secondary">Geometri animasyonu ve kullanici istegiyle model girdisi</div>
                         <div class="mt-2"><label class="form-label fw-semibold" for="lab-insertion">Kontrol çubuğu sokulması <output id="lab-insertion-value" for="lab-insertion">0%</output></label><input class="form-range" type="range" id="lab-insertion" min="0" max="100" step="1" value="0" title="%0 tamamen çekilmiş, %100 tamamen sokulmuş"><div class="d-flex justify-content-between text-body-secondary"><span>%0 · tamamen çekilmiş</span><span>%100 · tamamen sokulmuş</span></div></div>
@@ -28,6 +29,7 @@
                         <p class="small text-body-secondary">Pelet capi APIye yaricap olarak gonderilir. Basinç icin dogrulanmis slider araligi yoktur. Slider hareketi tahmin baslatmaz.</p>
                         <button class="btn btn-primary w-100" type="submit">Tahmin Et</button>
                         <div id="lab-form-status" class="small mt-3" role="status" aria-live="polite"></div>
+                        @if($v2)<div id="lab-domain-preview" class="small text-warning mt-2" role="status" hidden></div>@endif
                     </form>
                 </div>
             </section>
@@ -233,8 +235,31 @@
                         <div class="col-12 col-sm-6 col-lg-4"><div class="rounded border p-3 h-100"><div class="small text-body-secondary mb-2">{{ $label }}</div><strong data-result="{{ $key }}">Veri bekleniyor</strong></div></div>
                         @endforeach
                     </div>
+                    @if($v2)
+                    <div id="lab-v2-risk" class="border rounded p-3 mt-3" hidden>
+                        <h3 class="h6 mb-2">Göreli hesap önceliği · S6 / S9</h3>
+                        <div class="row g-3"><div class="col-6"><span class="small text-body-secondary">S6 · alan</span><strong id="lab-risk-s6" class="d-block">—</strong></div><div class="col-6"><span class="small text-body-secondary">S9 · birleşik</span><strong id="lab-risk-s9" class="d-block">—</strong></div></div>
+                        <p id="lab-domain-result" class="small mt-2 mb-1"></p>
+                        <div id="lab-mc-recommendation" class="alert p-3 mt-3 mb-0" role="status" hidden>
+                            <div class="d-flex align-items-start gap-3">
+                                <i id="lab-mc-icon" class="icon-base ti tabler-info-circle icon-lg flex-shrink-0" aria-hidden="true"></i>
+                                <div class="flex-grow-1">
+                                    <h4 class="h6 mb-2">Adaptif Monte Carlo değerlendirmesi</h4>
+                                    <div><span id="lab-mc-priority" class="badge mb-2"></span></div>
+                                    <strong id="lab-mc-title" class="d-block fs-5 mb-2"></strong>
+                                    <p id="lab-mc-reason" class="small mb-2"></p>
+                                    <details class="small">
+                                        <summary class="fw-semibold">Değerlendirme yöntemi</summary>
+                                        <p class="mt-2 mb-0">Keşifsel arayüz işareti: S6 veya S9 ≥ 0,80. Canlı eşik doğrulanmadı; hata olasılığı, güvenlik ölçütü veya otomatik hesaplama kararı değildir. OpenMC koşusu başlatılmaz.</p>
+                                    </details>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="small text-body-secondary mb-0">OOF referansındaki kalibre edilmemiş göreli sıralar; hata olasılığı veya güvenlik kararı değildir.</p>
+                    </div>
+                    @endif
                     <p class="small text-body-secondary mt-3 mb-0">5 katlı CV · k<sub>eff</sub> OOF MAE <strong>{{ number_format($model['selection']['keff']['cv_mae'], 6, ',', '') }}</strong> · 3B alan OOF bağıl L2 <strong>{{ number_format($model['selection']['field']['cv_relative_l2'], 6, ',', '') }}</strong>. Bunlar tekil tahmin belirsizliği değildir.</p>
-                    <details class="small mt-3"><summary class="fw-semibold">Modelin Kapsamı ve Sınırlılıkları</summary><p class="mt-2 mb-1">Belirsizlik kalibrasyonu, eğitim kapsamına yakınlık değerlendirmesi ve adaptif Monte Carlo yönlendirmesi henüz uygulanmıyor. Ham alan negatif voxel içerebilir; fiziksel kısıtlı son işleme ve yeni senaryolar için doğrulanmış yakıt maskesi yoktur.</p><p class="mb-0">Tek 17×17 demet için araştırma aracıdır; gerçek reaktör işletimi ve güvenlik kararları için kullanılmaz. <a href="{{ route('model-data') }}">Yöntem ve tüm bilimsel sınırlılıklar</a></p></details>
+                    <details class="small mt-3"><summary class="fw-semibold">Modelin Kapsamı ve Sınırlılıkları</summary><p class="mt-2 mb-1">{{ $v2 ? 'Belirsizlik kalibrasyonu yapılmadı. S6/S9 göreli öncelik göstergeleridir; otomatik Monte Carlo yönlendirmesi başlatılmaz.' : 'Belirsizlik kalibrasyonu, eğitim kapsamına yakınlık değerlendirmesi ve adaptif Monte Carlo yönlendirmesi henüz uygulanmıyor.' }} Ham alan negatif voxel içerebilir; fiziksel kısıtlı son işleme ve yeni senaryolar için doğrulanmış yakıt maskesi yoktur.</p><p class="mb-0">Tek 17×17 demet için araştırma aracıdır; gerçek reaktör işletimi ve güvenlik kararları için kullanılmaz. <a href="{{ route('model-data') }}">Yöntem ve tüm bilimsel sınırlılıklar</a></p></details>
                 </div>
             </section>
 
@@ -249,10 +274,29 @@
                     </section>
                 </div>
                 <div class="col-12 col-xxl-5">
+                    @if($v2)
+                    <section class="card h-100"><div class="card-header"><h2 class="h5 mb-1">Global SHAP açıklaması</h2><p class="text-body-secondary mb-0">960 geliştirme kaydı · güncel tahmine ait değil</p></div><div class="card-body">
+                        <h3 class="h6">k<sub>eff</sub> · %15/%85 ensemble</h3>
+                        @include('research.shap-bars', ['rows' => $v2['shap']['keff'], 'color' => 'primary'])
+                        <details class="mt-3"><summary class="fw-semibold">3B alan katkı payları</summary><div class="mt-3">@include('research.shap-bars', ['rows' => $v2['shap']['field'], 'color' => 'info'])</div></details>
+                        <p class="small text-body-secondary mt-3 mb-0">Ortalama mutlak model katkıları; nedensellik veya hata olasılığı değildir. <a href="{{ route('model-data') }}">Kayıtlı SHAP örnekleri</a></p>
+                    </div></section>
+                    @else
                     <section class="card h-100"><div class="card-header"><h2 class="h5 mb-1">Model açıklaması</h2><p class="text-body-secondary mb-0">SHAP parametre etkileri</p></div><div class="card-body d-flex align-items-center"><div class="text-body-secondary"><i class="icon-base ti tabler-chart-bar icon-md mb-2" aria-hidden="true"></i><p class="mb-1 fw-semibold">Model açıklaması bekleniyor</p><p class="small mb-0">SHAP verileri henüz sağlanmıyor; bu panel gerçek açıklama bekliyor.</p></div></div></section>
+                    @endif
                 </div>
             </div>
+            @if($v2)
+            <section class="card mt-4"><div class="card-header"><h2 class="h5 mb-1">Kayıtlı açıklama örnekleri</h2><p class="text-body-secondary mb-0">Dört geliştirme senaryosu · canlı tahmin veya OpenMC hedefi değildir</p></div>
+                <div class="card-body"><div class="row g-3">
+                @foreach($v2['shap']['examples'] as $example)
+                    <div class="col-6 col-xl-3"><div class="border rounded p-3 h-100"><div class="small text-body-secondary">{{ ['low'=>'Düşük giriş','middle'=>'Orta giriş','high'=>'Yüksek giriş','largest_k_model_disagreement'=>'En büyük model uyuşmazlığı'][$example['rule']] }}</div><strong>{{ number_format($example['prediction'], 6, ',', '') }}</strong><div class="small">Giriş: %{{ number_format($example['insertion_percent'], 2, ',', '') }}</div><a href="{{ route('model-data') }}" class="small">SHAP grafiği</a></div></div>
+                @endforeach
+                </div></div>
+            </section>
+            @else
             <section class="card mt-4"><div class="card-header"><h2 class="h5 mb-0">Senaryo karşılaştırması</h2></div><div class="card-body text-body-secondary">Karşılaştırılacak kayıtlı senaryo verisi bekleniyor.</div></section>
+            @endif
         </div>
     </div>
 </div>

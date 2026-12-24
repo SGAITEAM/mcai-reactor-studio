@@ -5,6 +5,7 @@
 /public/storage
 /storage/*.key
 /storage/app/research/
+/services/inference-package-v2/
 /storage/pail
 /vendor
 .env

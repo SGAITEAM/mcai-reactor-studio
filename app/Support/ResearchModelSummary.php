@@ -8,6 +8,9 @@ class ResearchModelSummary
 {
     public static function load(): array
     {
+        if (config('services.mcai_inference.api_version') === 'v2') {
+            return ResearchV2::load();
+        }
         $path = base_path('services/inference-package/model_manifest.json');
         if (!is_file($path)) {
             throw new RuntimeException('Inference model manifesti bulunamadı.');

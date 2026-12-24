@@ -2,6 +2,7 @@
 
 return [
     'mcai_inference' => [
+        'api_version' => env('MCAI_INFERENCE_API_VERSION', 'v1'),
         'url' => env('MCAI_INFERENCE_URL', 'http://127.0.0.1:8001'),
         'api_key' => env('MCAI_INFERENCE_API_KEY'),
         'access_client_id' => env('MCAI_CF_ACCESS_CLIENT_ID'),

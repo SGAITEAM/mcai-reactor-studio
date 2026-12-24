@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use App\Support\V2PredictionMetadata;
 
 class SimulationPredictionController extends Controller
 {
@@ -36,13 +37,19 @@ class SimulationPredictionController extends Controller
         $scenario = array_replace(array_fill_keys(self::FEATURES, null), $scenario);
 
         $url = rtrim((string) config('services.mcai_inference.url'), '/');
+        $version = config('services.mcai_inference.api_version', 'v1');
+        $packageVersion = match ($version) {
+            'v1' => '0.1.0',
+            'v2' => '0.2.0',
+            default => null,
+        };
         $key = (string) config('services.mcai_inference.api_key');
         $accessId = (string) config('services.mcai_inference.access_client_id');
         $accessSecret = (string) config('services.mcai_inference.access_client_secret');
         $host = parse_url($url, PHP_URL_HOST);
         $scheme = parse_url($url, PHP_URL_SCHEME);
         $local = in_array($host, ['127.0.0.1', 'localhost', '[::1]'], true);
-        if (strlen($key) < 32 || ! $host || parse_url($url, PHP_URL_USER) !== null ||
+        if ($packageVersion === null || strlen($key) < 32 || ! $host || parse_url($url, PHP_URL_USER) !== null ||
             parse_url($url, PHP_URL_PASS) !== null ||
             parse_url($url, PHP_URL_QUERY) !== null || parse_url($url, PHP_URL_FRAGMENT) !== null ||
             ! in_array($scheme, ['http', 'https'], true) ||
@@ -57,8 +64,14 @@ class SimulationPredictionController extends Controller
         try {
             $response = Http::acceptJson()->withToken($key)->withHeaders($headers)
                 ->withoutRedirecting()->timeout(25)->connectTimeout(3)
-                ->post($url.'/api/v1/predict', ['scenario' => $scenario]);
+                ->post($url.'/api/'.$version.'/predict', ['scenario' => $scenario]);
         } catch (ConnectionException $exception) {
+            preg_match('/cURL error (\d+)/i', $exception->getMessage(), $match);
+            Log::warning('MCAI inference connection failed', [
+                'api_version' => $version,
+                'loopback' => $local,
+                'curl_errno' => isset($match[1]) ? (int) $match[1] : null,
+            ]);
             return response()->json(['message' => 'Tahmin servisine ulaşılamıyor.'], 503);
         }
 
@@ -75,7 +88,7 @@ class SimulationPredictionController extends Controller
         $body = $response->json();
         if (! is_array($body) || ! isset($body['keff'], $body['raw_normalized_kappa_fission_zyx'], $body['package_version'], $body['status']) ||
             ! is_numeric($body['keff']) || ! is_finite((float) $body['keff']) ||
-            ! is_string($body['package_version']) || $body['package_version'] === '' ||
+            $body['package_version'] !== $packageVersion ||
             $body['status'] !== 'PROVISIONAL_EXPLORATORY' ||
             ($body['field_shape_zyx'] ?? null) !== [20, 17, 17]) {
             return response()->json(['message' => 'Model yanıtı beklenen sözleşmeye uymuyor.'], 502);
@@ -83,17 +96,21 @@ class SimulationPredictionController extends Controller
         $field = $body['raw_normalized_kappa_fission_zyx'];
         if (! is_array($field) || count($field) !== 20) return response()->json(['message' => 'Alan boyutu geçersiz.'], 502);
         $negative = 0;
+        $negativeMagnitude = 0.0;
         foreach ($field as $layer) {
             if (! is_array($layer) || count($layer) !== 17) return response()->json(['message' => 'Alan boyutu geçersiz.'], 502);
             foreach ($layer as $row) {
                 if (! is_array($row) || count($row) !== 17) return response()->json(['message' => 'Alan boyutu geçersiz.'], 502);
                 foreach ($row as $value) {
                     if (! (is_int($value) || is_float($value)) || ! is_finite((float) $value)) return response()->json(['message' => 'Alan değeri geçersiz.'], 502);
-                    if ($value < 0) $negative++;
+                    if ($value < 0) {
+                        $negative++;
+                        $negativeMagnitude -= $value;
+                    }
                 }
             }
         }
-        return response()->json([
+        $result = [
             'keff' => (float) $body['keff'],
             'raw_normalized_kappa_fission_zyx' => $field,
             'field_shape_zyx' => [20, 17, 17],
@@ -101,6 +118,15 @@ class SimulationPredictionController extends Controller
             'package_version' => $body['package_version'],
             'status' => $body['status'],
             'uncertainty' => null, 'domain_of_applicability' => null, 'physical_acceptance' => null,
-        ]);
+        ];
+        if ($version === 'v2') {
+            $metadata = V2PredictionMetadata::validate($body, self::FEATURES, $negative, $negativeMagnitude);
+            if ($metadata === null) {
+                return response()->json(['message' => 'V2 model yanıtı beklenen sözleşmeye uymuyor.'], 502);
+            }
+            $result = array_replace($result, $metadata);
+        }
+
+        return response()->json($result);
     }
 }

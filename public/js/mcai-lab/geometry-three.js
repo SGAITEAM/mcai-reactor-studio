@@ -169,7 +169,7 @@ export async function mountThreeGeometry(container, layout, selected = null) {
     controls.addEventListener('start', () => { userMovedCamera = true; });
     function setGeometry({ pinPitch, pelletDiameter }) {
         if (!Number.isFinite(pinPitch) || pinPitch < 1.20 || pinPitch > 1.30 ||
-            !Number.isFinite(pelletDiameter) || pelletDiameter < 0.80 || pelletDiameter > 0.85) {
+            !Number.isFinite(pelletDiameter) || pelletDiameter < 0.78 || pelletDiameter > 0.85) {
             throw new RangeError('Görsel geometri parametreleri aralık dışında.');
         }
         const spacing = pinPitch / visualConfig.dimensions.referencePitch;
